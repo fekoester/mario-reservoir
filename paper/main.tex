@@ -54,9 +54,9 @@ average over five reservoirs (best reservoir 48\%), on par with a bunny-hopping 
 that already solves a surprising share of the game. Rewinding the emulator after the student's
 deaths so that the planner labels the rest of the level gives four times more labels per round
 but improves the agent only slightly; a taller view of the scene helps more. A fair comparison of
-feature maps shows that what helps is the reservoir's fading memory, not its recurrent
-connections, and that the gain is modest (0.36--0.38 with memory, 0.32 without memory or without a
-reservoir). The agent does not transfer to seven held-out levels ($10\%$, below the baseline's 12\%); we discuss likely causes,
+feature maps suggests that any benefit of the reservoir comes from its fading memory rather than
+its recurrent connections; the difference is small and not statistically significant with five
+reservoirs (0.36--0.38 with memory, 0.32 without memory or without a reservoir). The agent does not transfer to seven held-out levels ($10\%$, below the baseline's 12\%); we discuss likely causes,
 from the small number of training levels to the limits of the teacher and of the input map. We release the code, all trained
 readouts and videos of the agent.
 \end{abstract}
@@ -117,9 +117,10 @@ improvement, while a taller view helps more; (iii) on the levels it was trained 
 variant is on par with a strong constant-action baseline on average and exceeds it with the
 better reservoirs, with a large spread between random reservoirs; (iv) it does not generalise to
 unseen levels, in line with the large number of training levels deep RL agents need for
-generalisation~\cite{cobbe2019quantifying,cobbe2020procgen,kirk2023survey}; and (v) in a fair
-comparison of feature maps, the reservoir's benefit comes from its fading memory rather than its
-recurrent connections.
+generalisation~\cite{cobbe2019quantifying,cobbe2020procgen,kirk2023survey}; and (v) a fair
+comparison of feature maps suggests that what the reservoir adds comes from its fading memory
+rather than its recurrent connections, although with five reservoirs per variant this trend is not
+statistically significant.
 
 % ================================================================================================
 \section{Results}
@@ -413,18 +414,21 @@ weighting, the spread taken over the six actions the teacher tries. In addition,
 readout was played from shifted starts: Mario waits 7, 15, 23 or 31 steps before the agent takes
 over, so enemies and timing differ from the episodes the agent was trained on.
 
-Memory is the part that matters. Without it the agent reaches $0.32\pm0.02$ (mean of the last
-three rounds $0.27\pm0.02$), the lowest of all variants, against $0.38\pm0.06$ ($0.32\pm0.07$) for
-the proposed reservoir; with five reservoirs the difference is not significant (Welch's $t$-test,
-$p=0.14$). The recurrent connections and the spread of time scales make no measurable difference:
+Memory is the one ingredient whose removal lowers the result. Without it the agent reaches
+$0.32\pm0.02$ (mean of the last three rounds $0.27\pm0.02$), the lowest of all variants, against
+$0.38\pm0.06$ ($0.32\pm0.07$) for the proposed reservoir. With five reservoirs this difference is
+not statistically significant (Welch's $t$-test, $p=0.14$), so it is a trend rather than an
+established effect. The recurrent connections and the spread of time scales make no measurable difference:
 without recurrent connections the agent reaches $0.38\pm0.04$, with a single leak rate
 $0.36\pm0.03$. The intended sample weighting does not help on the training levels either
 ($0.37\pm0.04$) and raises held-out progress only slightly (0.13 vs 0.10). Without any reservoir,
 the readout on the observation itself reaches 0.32 (a single run, as there are no random weights;
 last three rounds 0.30), the level of the variant without memory, and unlike every reservoir
 variant it does not finish Yoshi's Island~2 in its best round (0.85).
-For this task, the useful property of the reservoir is thus a fading memory of its local input
-features over the last second or two [Fig.~\ref{fig:memory}], not its recurrent dynamics.
+Taken together, the results suggest that for this task the useful property of the reservoir, if
+any, is a fading memory of its local input features over the last second or two
+[Fig.~\ref{fig:memory}], not its recurrent dynamics; confirming this would need more reservoirs
+per variant.
 
 From shifted starts, all variants lose progress and end up close together (0.28--0.30); so does
 bunny-hopping (0.35 to 0.27). In Super Mario World a few frames of delay change how enemies and
@@ -465,16 +469,17 @@ training levels, and often rates several actions as equally good. And the input 
 imperfect [Sec.~\ref{sec:methods:obs}]: it misses water, lava and spikes, treats slopes as walls
 and does not distinguish enemy types, errors that matter more on unseen levels than on levels
 whose labels can be memorised. Fifth, the comparison of feature maps
-[Sec.~\ref{sec:ablation}] locates the reservoir's benefit in its fading memory: leaky neurons
-without recurrent connections do as well as the full reservoir, while random features without
-memory, or no reservoir at all, fall below bunny-hopping (0.32 vs 0.35). For physical
-implementations this is encouraging, since leaky integration is much easier to build than a
-recurrent network with controlled spectral radius; it also means that this task does not yet
-exercise the richer dynamics a recurrent reservoir offers.
+[Sec.~\ref{sec:ablation}] points to fading memory as the reservoir's useful ingredient: leaky
+neurons without recurrent connections do as well as the full reservoir, while random features
+without memory, or no reservoir at all, fall below bunny-hopping (0.32 vs 0.35). The difference is
+not significant with five reservoirs, so this is a hypothesis for further work rather than a
+result. If it holds, it is encouraging for physical implementations, since leaky integration is
+much easier to build than a recurrent network with controlled spectral radius, and it means that
+this task does not yet exercise the richer dynamics a recurrent reservoir offers.
 
-The comparison with bunny-hopping is instructive. A constant, open-loop policy already solves a
-third of the training levels, and a learned agent that is only slightly better than this floor
-can look impressive in a video. We therefore recommend reporting such baselines for platform games,
+The comparison with bunny-hopping is instructive. A constant, open-loop policy already gets about
+a third of the way through the training levels on average (0.35) and finishes one of them, and a
+learned agent that is only slightly better than this floor can look impressive in a video. We therefore recommend reporting such baselines for platform games,
 together with per-level results, as we do here.
 
 Several extensions follow naturally. On the input side, an object-based representation (enemy

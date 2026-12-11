@@ -4,6 +4,12 @@ Agents that play **Super Mario World** (SNES, in the stable-retro emulator) usin
 computing: a fixed random recurrent network turns what Mario sees into a rich state, and only a
 small readout on top is trained.
 
+*Why this is interesting.* Reservoir computing keeps the recurrent network frozen and fits only a
+linear readout, in closed form. It is fast to train, works with physical systems as the reservoir,
+and has mostly been studied on time-series prediction. Here it has to control an agent in a real,
+fast game where one wrong jump ends the episode, learning only from the labels of a planning
+teacher: no reinforcement-learning reward, no backpropagation.
+
 The first agent, [`agents/reservoir_v1`](agents/reservoir_v1/README.md), is a 3000-neuron echo
 state network with a linear readout fitted by ridge regression to the labels of a look-ahead
 teacher. It finishes **Yoshi's Island 2** on its own, without reward and without backpropagation.
@@ -25,6 +31,22 @@ also has the later `rescue` run on the same level.
 **Paper:** [paper/main.pdf](paper/main.pdf), *Reservoir computing plays Super Mario World: a frozen
 echo state network trained by imitating a save-state planner* (LaTeX source and the scripts that
 make every figure are in [`paper/`](paper/README.md)).
+
+## Main findings
+
+- The frozen reservoir with a linear readout learns to play: it runs, times jumps over gaps and
+  enemies, and finishes Yoshi's Island 2, with every one of five random reservoirs trained with
+  rescues.
+- On the seven training levels the best variant reaches 0.38 ± 0.06 of a level (best reservoir
+  0.48), on par with a surprisingly strong bunny-hopping baseline (0.35). Per level it beats
+  bunny-hopping on five of seven.
+- Rewinding after the student's deaths ("rescues") gives three times more labels but only a small
+  gain; a taller view helps more. The random reservoir matters as much as the training variant.
+- A fair comparison of feature maps suggests the reservoir's benefit, if any, is its fading memory,
+  not its recurrent connections (0.36-0.38 with memory, 0.32 without; not significant with five
+  reservoirs).
+- Nothing transfers to unseen levels (~0.10), and from slightly shifted starts every policy,
+  bunny-hopping included, loses progress.
 
 Each agent lives in its own folder under `agents/` with its scripts, saved weights and write-up.
 Shared code (game interface, teacher, reservoir, readout) is in `src/mario_reservoir/`.
@@ -125,7 +147,8 @@ agents/reservoir_v1/
   video.py          explanatory video of the student or the teacher
   baselines.py      constant-action floors (hold right, bunny-hop)
   reproduce.sh      exact commands of the saved runs
-  weights/          readouts, results and logs of the three runs
+  weights/          readouts, results and logs: the original runs, seeds/ (5 reservoirs per
+                    variant) and ablations/ (the comparison of feature maps)
 tests/              reservoir checks (no ROM needed) and game tests (need the ROM)
 scripts/            build_snes_core.sh (optional fast emulator core)
 third_party/        the patch for that core
@@ -137,6 +160,21 @@ paper/              the article, its figures and the scripts that make them
 More agents will be added in their own folders, e.g. the imitation transformer and object world
 model work from EchoMario, and a new reservoir agent that uses what was learned since (richer
 object input, more levels, better teacher labels).
+
+## Citing
+
+If you use this code or the results, please cite the paper (arXiv link to follow) or the
+repository; GitHub shows a "Cite this repository" button from [`CITATION.cff`](CITATION.cff).
+
+```bibtex
+@misc{koester2026mario,
+  author       = {K{\"o}ster, Felix},
+  title        = {Reservoir computing plays {S}uper {M}ario {W}orld: a frozen echo state network
+                  trained by imitating a save-state planner},
+  year         = {2026},
+  howpublished = {\url{https://github.com/fekoester/mario-reservoir}}
+}
+```
 
 ## Origin
 

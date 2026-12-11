@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this code or its results, please cite it as below."
+title: "Reservoir computing plays Super Mario World: a frozen echo state network trained by imitating a save-state planner"
+type: software
+authors:
+  - family-names: "Köster"
+    given-names: "Felix"
+repository-code: "https://github.com/fekoester/mario-reservoir"
+date-released: 2026-12-11
+keywords:
+  - reservoir computing
+  - echo state network
+  - imitation learning
+  - DAgger
+  - Super Mario World
+  - stable-retro
