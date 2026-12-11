@@ -92,7 +92,12 @@ python agents/reservoir_v1/baselines.py 4            # constant-action floors (1
 
 The video shows the game next to the tile grid the reservoir reads, all 3000 neurons as a heat map,
 a 5-second trace of the 48 neurons with the largest readout weights, and the readout's score for
-each button combination. It contains game footage, so it stays out of git.
+each button combination. Rendered videos go to `outputs/`, which git ignores. The original
+renders from 2026-11-20 are attached to the
+[v0.1.0 release](https://github.com/fekoester/mario-reservoir/releases/tag/v0.1.0):
+`reservoir_v1_YoshiIsland2.mp4` (`focus` readout, 1051 steps, finished) and
+`reservoir_v1_YoshiIsland2_rescue.mp4` (`rescue` readout, 926 steps, finished). Both match
+`play.py` step for step.
 
 `train.py` options worth knowing: `--grid rows,cols,rows_above,cols_behind`, `--rescues N`,
 `--size` (neurons), `--seed` (reservoir), `--mode input` (readout on the raw grid, no reservoir),

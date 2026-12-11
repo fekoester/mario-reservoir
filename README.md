@@ -8,6 +8,16 @@ The first agent, [`agents/reservoir_v1`](agents/reservoir_v1/README.md), is a 30
 state network with a linear readout fitted by ridge regression to the labels of a look-ahead
 teacher. It finishes **Yoshi's Island 2** on its own, without reward and without backpropagation.
 
+<p align="center">
+  <img src="docs/media/reservoir_v1_YoshiIsland2.gif" width="256" alt="The reservoir agent finishing Yoshi's Island 2">
+</p>
+
+**▶ [Full video (1280×720, 35 s)](https://github.com/fekoester/mario-reservoir/releases/download/v0.1.0/reservoir_v1_YoshiIsland2.mp4)**
+of the run above: the game next to the tile grid the reservoir reads, all 3000 neurons, a trace of
+the key neurons and the readout's score for each button combination. This is the first student
+(the `focus` run, 3 DAgger rounds). The [release page](https://github.com/fekoester/mario-reservoir/releases/tag/v0.1.0)
+also has the later `rescue` run on the same level.
+
 | agent | idea | best result |
 |---|---|---|
 | [`reservoir_v1`](agents/reservoir_v1/README.md) | frozen ESN on a RAM tile grid + ridge readout, DAgger from a save-state planner | finishes Yoshi's Island 2; 0.48 mean progress on 7 trained levels (bunny-hop 0.35), 0.09 on unseen levels |
@@ -27,8 +37,9 @@ pip install -e ".[dev]"          # numpy, scipy, gymnasium, stable-retro; opencv
 
 ## The game ROM (not included)
 
-No ROM, save-state, screenshot or game footage is in this repository, and none is downloaded.
-You need a dump of a Super Mario World cartridge you own:
+No ROM or save-state is in this repository, and none is downloaded. (The only game footage is
+the preview GIF above and the videos attached to the release.) You need a dump of a Super Mario
+World cartridge you own:
 
 - the US release, headerless, SHA-1 `6b47bb75d16514b6a476aa0c73a683a2a4c18765`;
 - a `.smc` dump with a 512-byte copier header can be stripped with

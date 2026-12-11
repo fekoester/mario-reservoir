@@ -66,3 +66,6 @@ checkpoints/
 
 # the saved readouts are tiny (96 KB each) and are the agent's result: keep them
 !agents/*/weights/**/*.npy
+
+# preview GIF shown in the README (Felix approved publishing the run video, 2026-12-11)
+!docs/media/*.gif
