@@ -187,7 +187,9 @@ def main() -> None:
         (out / 'results.json').write_text(json.dumps({
             'config': config, 'mode': args.mode, 'args': vars(args), 'iterations': history,
             'best_iteration': best[1]}, indent=1))
-    pool.close()
+    # terminate, not close: with maxtasksperchild=1 a worker replaced after close() can miss its stop
+    # signal and join() then waits forever (everything is already saved at this point)
+    pool.terminate()
     pool.join()
 
 
