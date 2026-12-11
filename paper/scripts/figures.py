@@ -119,7 +119,7 @@ def fig_input() -> None:
         s.set_visible(False)
     vx, vy, ground, power = ep['obs'][t, -4:].astype(float)
     ax.set_title('reservoir input (16×20×5)', color=INK2, fontsize=7)
-    ax.text(0.5, -0.04, f'+ $v_x$={vx:+.2f}, $v_y$={vy:+.2f}, ground={ground:.0f}, power={power:.0f}',
+    ax.text(0.5, -0.04, f'+ $v_x$ {vx:+.2f}, $v_y$ {vy:+.2f}, ground {ground:.0f}, power {power:.0f}',
             transform=ax.transAxes, ha='center', va='top', color=INK2, fontsize=6.5)
     names = {'solid': 'solid (all sides)', 'platform': 'platform (top only)'}
     handles = [Patch(color=CH_COLOR[n], label=names.get(n, n)) for n in CHANNEL_NAMES] + [Patch(fill=False, ec=INK, label='Mario')]
@@ -198,7 +198,7 @@ def fig_levels() -> None:
     for i, run in enumerate(RUNS):
         vals = np.array([[per_level(r, lv) for lv in levels] for r in seed_runs(run)])
         xs = x - 0.4 + w * (i + 0.5)
-        ax.bar(xs, vals.mean(0), w * 0.86, color=COLOR[run], label=f'{LABEL[run]} (mean of {len(vals)})', zorder=2)
+        ax.bar(xs, vals.mean(0), w * 0.86, color=COLOR[run], label=LABEL[run], zorder=2)
         ax.errorbar(xs, vals.mean(0), yerr=vals.std(0), fmt='none', ecolor=INK2, elinewidth=0.6, capsize=1.2, zorder=3)
         for v in vals:
             ax.scatter(xs, v, s=2.5, color=INK, alpha=0.45, lw=0, zorder=4)
@@ -244,7 +244,7 @@ def fig_episode() -> None:
     t = np.arange(T) * STEP_S
     static, enemy_seen, (x0, y0) = level_map(ep)
     fig = plt.figure(figsize=(COL2, 4.4))
-    gs = fig.add_gridspec(3, 1, height_ratios=[1.2, 0.95, 1.0], hspace=0.45)
+    gs = fig.add_gridspec(3, 1, height_ratios=[1.2, 0.95, 1.0], hspace=0.55)
     # (a) the level as the agent saw it, with Mario's path
     ax = fig.add_subplot(gs[0])
     img = grid_rgb(static)
@@ -271,7 +271,7 @@ def fig_episode() -> None:
     ax.scatter(t[::4], ep['action'][::4], s=1.5, color=COLOR['rescue'], lw=0, label='chosen (held for 4 steps)')
     ax.set_yticks(range(len(ACTION_NAMES)), [PRETTY[a] for a in ACTION_NAMES])
     ax.set_ylabel('readout score')
-    ax.legend(loc='lower left', bbox_to_anchor=(0.0, 1.0), borderaxespad=0.2, markerscale=4)
+    ax.legend(loc='lower right', bbox_to_anchor=(1.0, 1.0), borderaxespad=0.2, markerscale=4)
     panel(ax, 'b')
     # (c) the 48 neurons with the largest readout weights
     ax = fig.add_subplot(gs[2])
@@ -367,8 +367,8 @@ def fig_memory() -> None:
     panel(ax, 'b')
     ax = axes[2]
     lo, hi = m['leak_q']
-    for g, col, lab in (('fast', COLOR['rescue'], rf'fast ($\lambda>{hi:.2f}$)'), ('medium', COLOR['rescue_tall'], 'medium'),
-                        ('slow', COLOR['focus'], rf'slow ($\lambda<{lo:.2f}$)')):
+    for g, col, lab in (('fast', '#9ec5f0', rf'fast ($\lambda>{hi:.2f}$)'), ('medium', '#5a9be3', 'medium'),
+                        ('slow', '#1c5aa8', rf'slow ($\lambda<{lo:.2f}$)')):
         ax.semilogy(ts, m['multi'][g], color=col, lw=1.5, label=lab)
     ax.set_ylim(1e-4, 2)
     ax.set_xlabel('time after drop (s)')
