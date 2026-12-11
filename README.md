@@ -176,6 +176,13 @@ repository; GitHub shows a "Cite this repository" button from [`CITATION.cff`](C
 }
 ```
 
+## License
+
+MIT (see [`LICENSE`](LICENSE)), except [`third_party/snes9x_render_switch.patch`](third_party/README.md),
+which modifies snes9x and falls under the snes9x license (non-commercial). Super Mario World is a
+trademark of Nintendo; this project is not affiliated with Nintendo, and no ROM or game data is
+included.
+
 ## Origin
 
 This code comes from [EchoMario](https://github.com/fekoester/EchoMario), which started as a

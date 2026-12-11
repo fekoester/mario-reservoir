@@ -9,6 +9,7 @@ description = "Reservoir-computing agents that play Super Mario World (SNES) fro
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "Felix Koester" }]
+license = { text = "MIT" }
 dependencies = [
   "numpy>=1.24",
   "scipy>=1.10",
