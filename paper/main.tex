@@ -195,7 +195,7 @@ as a fraction of the level length, where 0.95 means the goal was reached.
 \centering
 \includegraphics[width=\columnwidth]{figures/fig_input.pdf}
 \caption{Input representation. (a) Emulator screen at step 72 of the agent's run through Yoshi's
-Island~2: Mario stands next to a kicked shell below a ledge with a row of Koopa Troopas. (b) The
+Island~2: Mario carries a Koopa shell below a ledge with a row of Koopa Troopas. (b) The
 observation the reservoir receives at the same step: a $16\times20$ map of 16-pixel tiles with
 Mario's feet at row 10 and column 4 (black frame), one-hot over five channels, plus four
 scalars. Ledges that can be jumped through from below are \emph{platform} tiles; the
@@ -211,7 +211,12 @@ at their positions [Table~\ref{tab:ram}]. Together with Mario's horizontal and v
 whether he is on the ground and whether he is powered up, the $16\times 20$ map gives
 $1604$ inputs. The representation is coarse: it does not distinguish enemy types and has no
 explicit notion of time, so dynamics such as the direction of a moving enemy or the phase of a
-jump must be inferred by the reservoir from the sequence of inputs.
+jump must be inferred by the reservoir from the sequence of inputs. Every sprite that is not a
+power-up lands in the \emph{enemy} channel, including shells. In Fig.~\ref{fig:input} Mario
+carries a shell: the agent holds the run button almost all the time, and in SMW running into a
+stunned shell with the run button held picks it up. The carried shell appears as an enemy tile
+directly in front of Mario. Only its behaviour tells it apart from a real threat: it stays at a
+fixed offset from Mario for as long as he carries it.
 
 \subsection{Learning from the teacher}
 
@@ -303,8 +308,9 @@ Vanilla Dome 5.
 \caption{Two frames of the video of the agent (plain DAgger, round 2) playing Yoshi's Island 2,
 which it finishes in 35~s of game time. Each frame shows the emulator screen, the input map, the
 states of all 3000 neurons, the recent history of the 48 neurons with the largest readout
-weights, and the readout's score for every button combination. Left: the agent stomps a Koopa
-Troopa after 2.7~s. Right: end of the level. The full video is available with the code.}
+weights, and the readout's score for every button combination. Left: after 2.7~s; the shell
+Mario has carried since step 57 has just hit a Koopa Troopa, knocking both out
+(1000 points). Right: end of the level. The full video is available with the code.}
 \label{fig:video}
 \end{figure*}
 
