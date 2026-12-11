@@ -30,7 +30,7 @@ others remember the last second or so. Seed 0; nothing in it is trained.
 first actions for 4 steps, then 5 continuation macros for 30 steps (run, hop, long jump,
 wait-then-hop, run-up), and scores each first action by its best continuation: pixels of progress,
 −2000 for dying, −300 for losing a power-up, +3000 for the goal. A plan that ends falling with no
-ground below counts as death. It costs about 600 emulated frames per decision.
+ground below counts as death. It costs about 1600 emulated frames per decision.
 
 **Readout.** 8 button combinations (idle, right, right+run, jump, right+jump, right+run+jump, left,
 left+jump). Targets are "q" scores: 1 for the teacher's best action, falling to 0 for actions 32
@@ -104,4 +104,4 @@ renders from 2026-11-20 are attached to the
 `--plan-every`, `--q-clip`, `--critical-weight`.
 
 Resources: one emulator per process (stable-retro allows only one), under 1 GB RAM per worker.
-The teacher manages about 3 game steps per second per core; the student alone runs much faster.
+The teacher manages about 2 game steps per second per core; the student alone runs much faster.
