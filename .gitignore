@@ -69,3 +69,21 @@ checkpoints/
 
 # preview GIF shown in the README (Felix approved publishing the run video, 2026-12-11)
 !docs/media/*.gif
+
+# paper: generated data (game-derived recordings), LaTeX build files, local REVTeX copies
+paper/data/
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.blg
+paper/*Notes.bib
+paper/arxiv.tar.gz
+paper/revtex4-2.cls
+paper/*.rtx
+paper/ltx*.sty
+paper/revsymb4-2.sty
+paper/apsrev4-2.bst
+# figures: frames of the published video and the rendered plots are part of the paper
+!paper/figures/*.png

@@ -22,6 +22,10 @@ also has the later `rescue` run on the same level.
 |---|---|---|
 | [`reservoir_v1`](agents/reservoir_v1/README.md) | frozen ESN on a RAM tile grid + ridge readout, DAgger from a save-state planner | finishes Yoshi's Island 2; 0.48 mean progress on 7 trained levels (bunny-hop 0.35), 0.09 on unseen levels |
 
+**Paper:** [paper/main.pdf](paper/main.pdf), *Reservoir computing plays Super Mario World: a frozen
+echo state network trained by imitating a save-state planner* (LaTeX source and the scripts that
+make every figure are in [`paper/`](paper/README.md)).
+
 Each agent lives in its own folder under `agents/` with its scripts, saved weights and write-up.
 Shared code (game interface, teacher, reservoir, readout) is in `src/mario_reservoir/`.
 

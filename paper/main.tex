@@ -1,0 +1,567 @@
+% Manuscript prepared in REVTeX 4.2 (two-column reprint layout, as for Phys. Rev. Applied).
+% Build: latexmk -pdf main.tex   (figures in figures/, bibliography in references.bib)
+
+\documentclass[
+  aps,
+  prapplied,
+  reprint,
+  superscriptaddress,
+  longbibliography,
+  floatfix
+]{revtex4-2}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,backgrounds,fit,shapes}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\tr}{tr}
+\newcommand{\Win}{\bm{W}_{\mathrm{in}}}
+\newcommand{\Wout}{\bm{W}_{\mathrm{out}}}
+
+\begin{document}
+\raggedbottom
+
+\title{Reservoir computing plays Super Mario World:\\
+a frozen echo state network trained by imitating a save-state planner}
+
+\author{Felix K\"oster}
+\affiliation{Independent researcher}
+
+\date{\today}
+
+\begin{abstract}
+Reservoir computing trains only a linear readout on top of a fixed random recurrent network and
+has mostly been studied on time-series prediction. Here we ask whether this minimal learning
+scheme can control an agent in a real video game. A frozen echo state network of 3000 leaky
+neurons with spatially local input weights and a broad distribution of time scales receives a
+tile map of the surroundings of the player, read from the working memory of the Super Nintendo
+game Super Mario World running in an emulator. The only trained parameters are the
+$3001\times 8$ weights of a linear readout that scores eight button combinations. They are
+obtained in closed form by ridge regression on soft labels produced by a look-ahead planner that
+searches with emulator save-states, and the training data are collected in dataset-aggregation
+(DAgger) rounds in which the reservoir agent itself drives. Without reward signals or
+backpropagation the agent finishes the level Yoshi's Island~2 on its own and reaches on
+average 48\% of the seven training levels, above a bunny-hopping baseline (35\%) that already
+solves a surprising share of the game. Rewinding the emulator after the student's deaths so that
+the planner labels the rest of the level raises the number of labels per round
+fourfold, and a taller view of the scene adds further. The agent does not transfer to
+seven held-out levels (9\%, below the baseline), which we trace to the small number of training
+levels and to the limits of the teacher. We release the code, the trained readouts and videos of
+the agent.
+\end{abstract}
+
+\maketitle
+
+% ================================================================================================
+\section{Introduction}
+\label{sec:introduction}
+
+Reservoir computing (RC) separates a recurrent neural network into a fixed, randomly connected
+dynamical system, the reservoir, and a trained linear readout~\cite{jaeger2001echo,maass2002real,
+lukosevicius2009survey}. Because only the readout is learned, training reduces to a linear
+regression that can be solved in closed form, and the reservoir itself can be any physical system
+with rich enough dynamics~\cite{appeltant2011information,tanaka2019recent,torrejon2017neuromorphic,
+Nakajima2021}. This makes RC attractive for fast learning and for hardware, and it has been
+studied extensively for the prediction of chaotic time series~\cite{jaeger2004harnessing,
+gauthier2021next,koester2024,Koester2025}, for which the memory and nonlinearity of the reservoir
+can be characterised quantitatively~\cite{Dambre2012,Koester2021MMF}. Recent work has also extended
+the readout itself, e.g., with attention mechanisms~\cite{koester2024,Koester2025,Koester2025LM,
+Koester2026ASRC}.
+
+Control is a harder test. An agent acting in a game must turn a high-dimensional, partially
+observed, fast-changing scene into decisions, where a single wrong decision ends the episode and
+the data an agent sees depend on its own earlier actions. Deep reinforcement learning (RL) solves
+such tasks with millions of gradient steps through large networks~\cite{mnih2015human,
+bellemare2013ale}. Reservoirs have been combined with RL before~\cite{szita2006rl,
+chang2020convolutional}, and random recurrent or convolutional feature extractors with simple
+trained controllers can reach good scores in simple environments~\cite{chang2020convolutional,
+ha2018worldmodels}. Training only a linear readout with RL rewards is, however, slow and noisy:
+the reward does not tell the readout which of its 24{,}000 weights to change.
+
+In this work we instead keep the classical RC recipe, a linear readout fitted by ridge
+regression~\cite{hoerl1970ridge}, and obtain the targets from a teacher. The teacher is a
+look-ahead planner that uses the emulator's ability to save and restore its full state, a
+resource that is available during training but not at play time, similar to planning-based
+teachers for Atari games~\cite{guo2014atari} and to exploration by state restoration~\cite{ecoffet2021first}.
+Plain imitation of such a teacher suffers from compounding errors: the student drifts into
+states the teacher never visited~\cite{pomerleau1989alvinn,ross2010efficient}. Dataset aggregation
+(DAgger)~\cite{ross2011dagger} addresses this by letting the student drive while the teacher
+labels the visited states. We add \emph{rescues}: when the student dies, the emulator and the
+reservoir are rewound and the teacher takes over for a moment, so that each round also produces
+labels from the later parts of a level.
+
+As a test bed we use the Super Nintendo game Super Mario World (SMW, 1990), run in the
+stable-retro emulator~\cite{stableretro,nichol2018gotta}. Platform games have a long history as AI
+benchmarks~\cite{karakovskiy2012mario}, and SMW levels are long (half a minute or more of
+play), varied, and full of hazards that need precisely timed jumps, which makes them a demanding
+control problem for a reservoir whose only memory is its own fading dynamics. Instead of pixels,
+the agent receives a coarse tile map of its surroundings read directly from the game's working
+memory, which keeps the input small and interpretable.
+
+Our main findings are: (i) a frozen reservoir with a closed-form linear readout learns to play
+the real game and finishes a complete level without any reward or backpropagation; (ii) data, not
+the readout, is the first bottleneck, and DAgger rescues remove most of it; (iii) on the levels
+it was trained on, the agent clearly exceeds a strong constant-action baseline, but (iv) it does
+not generalise to unseen levels, in line with the large number of training levels deep RL agents
+need for generalisation~\cite{cobbe2019quantifying,cobbe2020procgen,kirk2023survey}.
+
+% ================================================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Scheme overview}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=4pt, fill=white},
+  arr/.style={-{Stealth[length=2.2mm]}, line width=0.7pt},
+  lab/.style={font=\scriptsize, align=center, text=black!70},
+]
+% emulator screen
+\node[inner sep=0] (game) at (0,0) {\includegraphics[width=3.1cm]{figures/frame_yi2_step072_game.png}};
+\node[lab, above=1pt of game.north west, anchor=south west] {SNES emulator};
+% tile grid
+\node[inner sep=0, right=1.25cm of game] (grid) {\includegraphics[width=3.0cm]{figures/schematic_grid.png}};
+\node[lab, above=1pt of grid] {tile map, $16\times20\times5$ + 4 scalars};
+\draw[arr] (game.east) -- node[lab, above] {read} node[lab, below] {WRAM} (grid.west);
+% reservoir
+\begin{scope}[shift={($(grid.east)+(2.6,0)$)}]
+  \pgfmathsetseed{7}
+  \foreach \i in {1,...,22} {
+    \pgfmathsetmacro{\r}{0.25+0.95*sqrt(rnd)}
+    \pgfmathsetmacro{\a}{360*rnd}
+    \coordinate (n\i) at (\a:\r);
+  }
+  \foreach \i/\j in {1/5,2/9,3/14,4/18,5/11,6/2,7/20,8/13,9/17,10/3,11/22,12/6,13/1,14/8,15/19,16/4,17/12,18/7,19/10,20/15,21/16,22/21,3/7,9/12,15/2,18/22} {
+    \draw[black!35, line width=0.35pt, -{Stealth[length=1mm]}] (n\i) -- (n\j);
+  }
+  \foreach \i in {1,...,22} {
+    \pgfmathsetmacro{\c}{mod(\i*37,100)}
+    \fill[blue!\c!orange!80!white, draw=black!60, line width=0.3pt] (n\i) circle (2.1pt);
+  }
+  \node[draw, circle, minimum size=2.75cm, black!50, line width=0.6pt] (res) at (0,0) {};
+\end{scope}
+\node[lab, below=1pt of res] {frozen reservoir, $N=3000$, $\lambda_i\in[0.05,1]$};
+\draw[arr] (grid.east) -- node[lab, above] {local} node[lab, below] {$\Win$} (res.west);
+% readout
+\node[box, right=1.0cm of res] (ro) {linear readout\\[1pt] $\bm{s}=\Wout^{\top}[\bm{x};1]$};
+\draw[arr] (res.east) -- node[lab, above] {$\bm{x}(t)$} (ro.west);
+\node[box, right=0.7cm of ro] (btn) {buttons\\[1pt] $a=\arg\max_a s_a$\\[-1pt] {\scriptsize held 4 steps}};
+\draw[arr] (ro.east) -- (btn.east -| btn.west);
+\draw[arr, rounded corners=4pt] (btn.south) -- ++(0,-1.95) -| node[lab, pos=0.25, below] {controller input, 30 decisions per second} (game.south);
+% teacher
+\node[box, fill=black!4, above=1.7cm of ro.north, anchor=south, xshift=0.6cm] (teacher) {look-ahead teacher (training only)\\[1pt]
+  {\scriptsize save state $\rightarrow$ try 6 actions $\times$ 5 continuations $\rightarrow$ restore}};
+\draw[arr, dashed] ($(game.north east)+(-0.5,0)$) |- node[lab, pos=0.75, above] {emulator save-states} (teacher.west);
+\draw[arr, dashed] (teacher.south -| ro.north) -- node[lab, right, align=left] {soft targets $\bm{y}(t)$,\\ridge regression} (ro.north);
+\end{tikzpicture}
+\caption{Scheme overview. The emulator runs Super Mario World. After every step (two frames) the
+tile map around Mario is read from the game's working memory (WRAM) and fed into a frozen echo
+state network whose neurons see local patches of the map and have leak rates spread over a factor
+of 20. A linear readout scores eight button combinations; the best one is pressed and held for
+four steps. During training, a planner that restores emulator save-states scores every action
+(dashed path); these scores are the regression targets of the readout. No reward and no
+gradient-based training are used.}
+\label{fig:scheme}
+\end{figure*}
+
+Figure~\ref{fig:scheme} summarises the approach. The game runs in an emulator; one environment
+step advances two frames, giving 30 decisions per second. The agent does not see pixels.
+Instead, after every step a tile map of the region around Mario is read from the game's working
+memory [Sec.~\ref{sec:methods:obs}] and drives a frozen echo state network [Sec.~\ref{sec:methods:res}].
+A linear readout maps the reservoir state to a score for each of eight button combinations,
+and the agent presses the best combination for four steps. The readout is the only trained
+component; its $3001\times 8$ weights are fitted by ridge regression to targets produced by a
+look-ahead teacher [Sec.~\ref{sec:methods:teacher}], in DAgger rounds where the agent itself
+plays [Sec.~\ref{sec:methods:dagger}]. We train on seven levels (Yoshi's Island 1, 2 and 4, Donut
+Plains 1, 4 and 5, Forest of Illusion 1) and evaluate both on these and on seven levels that are
+never labelled (Forest of Illusion 3 and 5, Vanilla Dome 3 and 5, Chocolate Island 2, Bridges 2,
+Yoshi's Island 3). The performance measure is progress, the furthest horizontal position reached
+as a fraction of the level length, where 0.95 means the goal was reached.
+
+\subsection{What the reservoir sees}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_input.pdf}
+\caption{Input representation. (a) Emulator screen at step 72 of the agent's run through Yoshi's
+Island~2: Mario stands next to a kicked shell below a ledge with a row of Koopa Troopas. (b) The
+observation the reservoir receives at the same step: a $16\times20$ map of 16-pixel tiles with
+Mario's feet at row 10 and column 4 (black frame), one-hot over five channels, plus four
+scalars. Ledges that can be jumped through from below are \emph{platform} tiles; the
+interior of the ground is passable decoration in the game's tile set and therefore empty.}
+\label{fig:input}
+\end{figure}
+
+Fig.~\ref{fig:input} compares the emulator screen with the input at the same moment. The map
+moves with Mario, so a given input unit always refers to the same position relative to him,
+similar to the egocentric grids of the Mario AI benchmark~\cite{karakovskiy2012mario}. Tiles are
+classified by their number in the level's tile table, and sprites (enemies, power-ups) are placed
+at their positions [Table~\ref{tab:ram}]. Together with Mario's horizontal and vertical speed,
+whether he is on the ground and whether he is powered up, the $16\times 20$ map gives
+$1604$ inputs. The representation is coarse: it does not distinguish enemy types and has no
+explicit notion of time, so dynamics such as the direction of a moving enemy or the phase of a
+jump must be inferred by the reservoir from the sequence of inputs.
+
+\subsection{Learning from the teacher}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_training.pdf}
+\caption{Training over DAgger rounds for plain DAgger (three rounds), DAgger with rescues, and
+DAgger with rescues and a taller $22\times24$ view. (a) Mean progress of the agent playing alone
+on the seven training levels (solid) and the seven held-out levels (dashed); gray lines show
+the bunny-hop baseline. (b) Number of teacher labels collected. (c) Fraction of decisions in which
+the agent's choice agrees with the teacher's.}
+\label{fig:training}
+\end{figure*}
+
+In round 0 the teacher plays all seven training levels and labels every fourth step; it reaches
+the goal on four of them and averages 0.79 progress. Its labels are dominated by
+``run right'' (59\%) and ``run right and jump'' (23\%); the remaining actions are needed in
+rare but critical moments. The readout fitted to these 1526 labels already plays, but only
+reaches 0.16 of the training levels on average, dying early at the first hazard that was handled
+differently by the teacher [Fig.~\ref{fig:training}(a)].
+
+In the following rounds the agent drives, with the teacher's action executed at a decision with
+probability $\beta_k=0.5^k$. Because the agent dies early, plain DAgger adds only about 500 labels
+per round, almost all from the first tenth of each level [Fig.~\ref{fig:training}(b), blue]. With
+rescues, a death in a labelled episode rewinds both the emulator and the reservoir by two seconds
+and lets the teacher drive past the danger before handing control back. One round then covers
+most of each level and adds about 2000 labels, and training progress rises from 0.28 to 0.40 within
+six rounds (orange). The agreement with the teacher grows only slightly
+[Fig.~\ref{fig:training}(c)]; it stays between 0.33 and 0.47 after round 0, so the readout reproduces the teacher's preferences only coarsely,
+partly because the teacher often rates several actions equally and breaks the tie arbitrarily.
+
+A taller and wider view ($22\times24$ tiles, 12 rows above Mario's feet, 2644 inputs) gives the
+best agent, with 0.48 training progress in round 6 and a mean of 0.44 over the last three rounds
+(green). In a high jump Mario rises out of the 16-row view and the reservoir loses sight of the
+ground it has to land on; the taller view removes this blind spot. On the held-out levels all
+three variants stay at 0.08--0.13 in every round.
+
+\subsection{Playing the levels}
+
+\begin{table}[b]
+\caption{Mean progress (fraction of the level) on the seven training and seven held-out levels,
+and levels finished. Students: best DAgger round by training progress (the held-out levels are
+never used for selection). The emulator and reservoir are deterministic, so each number is a
+single exactly reproducible episode per level.}
+\label{tab:results}
+\begin{ruledtabular}
+\begin{tabular}{lccc}
+agent & training & held-out & finished \\
+\colrule
+hold right + run           & 0.09 & 0.08 & none \\
+bunny-hop                  & 0.35 & 0.12 & YI2 \\
+DAgger (3 rounds)          & 0.28 & 0.09 & YI2 \\
+DAgger + rescues           & 0.40 & 0.09 & YI2 \\
+DAgger + rescues, $22\times24$ & \textbf{0.48} & 0.09 & YI2 \\
+look-ahead teacher         & 0.79 & 0.56 & 4 + VD5 \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_levels.pdf}
+\caption{Progress per level for the three students, the bunny-hop baseline (gray) and the
+look-ahead teacher playing alone (black ticks). Progress is capped at 1; on VD3 and CI2 the
+teacher passes the estimated end of the level without reaching the goal. Yoshi's Island 2 (YI2) is finished by all
+students and by bunny-hopping. Level abbreviations: YI Yoshi's Island, DP Donut Plains,
+FI Forest of Illusion, VD Vanilla Dome, CI Chocolate Island, BR Bridges.}
+\label{fig:levels}
+\end{figure*}
+
+Table~\ref{tab:results} and Fig.~\ref{fig:levels} compare the students with two constant-action
+baselines. Holding ``run right'' fails at the first enemy or gap (0.09). Bunny-hopping, i.e.\
+running right while pressing jump for 12 of every 14 steps, is a much stronger baseline than one
+might expect (0.35): a jump starts only on a fresh button press in SMW, and constant hopping clears
+most early obstacles, including all of Yoshi's Island 2. Any useful agent has to beat this floor.
+
+The best student does so clearly on the training levels (0.48 vs 0.35) and on five of the seven
+levels individually; for example it gets to 0.60 of Donut Plains 1 (bunny-hop: 0.28) and to 0.61
+of Yoshi's Island 4 (0.28), where it has to wait for and time jumps over moving obstacles.
+It is worse than bunny-hopping only on Yoshi's Island 1 (0.43 vs 0.62). On the held-out levels all students stay at 0.09, below bunny-hopping (0.12): the
+readout has learned these levels, not yet the game. The held-out levels are harder, but not
+out of reach: the teacher, which plans every decision anew, reaches 0.56 on them and finishes
+Vanilla Dome 5.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.497\textwidth]{figures/frame_yi2_step080_full.png}\hfill
+\includegraphics[width=0.497\textwidth]{figures/frame_yi2_finish_full.png}
+\caption{Two frames of the video of the agent (plain DAgger, round 2) playing Yoshi's Island 2,
+which it finishes in 35~s of game time. Each frame shows the emulator screen, the input map, the
+states of all 3000 neurons, the recent history of the 48 neurons with the largest readout
+weights, and the readout's score for every button combination. Left: the agent stomps a Koopa
+Troopa after 2.7~s. Right: end of the level. The full video is available with the code.}
+\label{fig:video}
+\end{figure*}
+
+Figure~\ref{fig:video} shows two frames of a video of the first student that finished a level;
+it plays the 1051 steps of Yoshi's Island 2 without any intervention. The video shows the
+reservoir's response to the scene and the readout's scores at every step.
+
+\subsection{Inside the reservoir during a run}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_episode.pdf}
+\caption{One complete run through Yoshi's Island 2 (plain DAgger student). (a) The level
+reconstructed from the agent's own input maps, with Mario's path and the positions where a jump
+was started. Red dots mark where enemies appeared in the input over time. (b) Readout scores of the
+eight button combinations relative to the best one at each step (white: best; dark: at least 0.6
+lower) and the chosen combination (orange). (c) States of the 48 neurons with the largest readout
+weights, sorted by leak rate (slowest on top).}
+\label{fig:episode}
+\end{figure*}
+
+Figure~\ref{fig:episode} follows one complete run. The level map in panel (a) is assembled only
+from the agent's inputs, so it shows the world as the reservoir receives it. The agent runs and
+starts jumps at ledges, gaps and enemies, and often keeps hopping through groups of enemies. The
+readout scores in panel (b) show that the decision is usually between ``run right'' (38\% of the
+decisions) and ``run right and jump'' (43\%); ``nothing'' (8\%) is chosen mainly around 20~s,
+where the agent waits before a group of obstacles. The jump-only and left-jump combinations are never chosen: the teacher never tries them,
+so their targets are always zero. Panel (c) shows that slow neurons (top) change on the time scale
+of seconds, while fast neurons (bottom) follow individual jumps and landings.
+
+\subsection{Memory of the reservoir}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_memory.pdf}
+\caption{Fading memory on the agent's own input streams. (a) Leak rates of the 3000 neurons,
+drawn log-uniformly from $[0.05, 1]$. (b) Mean absolute difference of the reservoir state after
+one input frame is replaced by zeros, normalised to its value at the time of the change and
+averaged over 54 moments in nine recorded episodes, for the reservoir used here and a control with a
+single leak rate of 0.5 (same weights). (c) The same for the fastest, middle and slowest third
+of the neurons.}
+\label{fig:memory}
+\end{figure*}
+
+The reservoir's only memory is its own fading dynamics. To quantify how long an input
+influences the state, we drop single input frames (replace the observation by zeros) at random
+moments of the recorded runs and follow the difference between the perturbed and unperturbed
+states [Fig.~\ref{fig:memory}]. With the spread of leak rates used here, the difference falls
+to 1\% of its initial value after 1.6~s and to 0.1\% after 3.4~s; for a control reservoir with
+the same weights and a single leak rate of 0.5 this takes 0.6~s and 1.0~s. The slowest third
+of the neurons ($\lambda_i<0.14$) keeps 13\% of the perturbation after one second and reaches
+1\% only after 2.8~s, while the fastest third ($\lambda_i>0.38$) forgets within a second
+[Fig.~\ref{fig:memory}(c)]. The reservoir thus offers the readout a memory of one to three
+seconds, roughly the duration of a jump or of an enemy's approach. Longer dependencies, such as
+remembering an enemy that has left the view, are beyond it.
+
+% ================================================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+We have shown that a frozen echo state network with a linear readout, fitted in closed form,
+can play a real video game from a compact symbolic input: it finishes a complete level of Super
+Mario World and clearly outperforms constant-action baselines on the levels it was trained on.
+All of this is achieved with $24{,}008$ trained parameters, no reward signal and no
+backpropagation. Fitting the readout takes seconds; training time is dominated by the teacher's
+look-ahead in the emulator.
+
+Three results stand out. First, the data that imitation learning sees matters more than the
+readout. Plain DAgger stalls because a student that dies early produces labels only from the
+start of each level; rewinding after deaths multiplies the useful data and the performance.
+Second, the input window matters: a view that is too small hides the landing point of high
+jumps, and enlarging it improved the agent more than any change to the reservoir we tried.
+Third, the student does not generalise to unseen levels. Seven training levels are very few by the
+standards of generalisation studies in RL, where agents need hundreds to thousands of levels to
+transfer~\cite{cobbe2019quantifying,cobbe2020procgen,kirk2023survey}. In addition, the
+teacher's labels depend on the limits of its fixed one-second macros: it cannot plan around moving
+platforms or walls of turn blocks, finishes only four of the seven training levels, and often
+rates several actions as equally good. A linear readout can memorise such level-specific labels
+but has little that transfers.
+
+The comparison with bunny-hopping is instructive. A constant, open-loop policy already solves a
+third of the training levels, and a learned agent that is only slightly better than this floor
+can look impressive in a video. We therefore recommend reporting such baselines for platform games,
+together with per-level results, as we do here.
+
+Several extensions follow naturally. On the input side, an object-based representation (enemy
+types, velocities, the exact positions of moving platforms) would remove ambiguities the tile map
+leaves to the reservoir's memory. On the readout side, the attention-enhanced readouts that
+improved reservoir prediction~\cite{koester2024,Koester2025,Koester2025LM} could adapt the
+weighting of neurons to the situation. On the training side, many more levels and a stronger
+teacher are needed to test whether a reservoir agent can learn the game rather than its levels.
+Because only the readout is trained, the same scheme could also run with a physical
+reservoir~\cite{appeltant2011information,tanaka2019recent} in the loop.
+
+% ================================================================================================
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Emulator and observation}
+\label{sec:methods:obs}
+
+\begin{table}[t]
+\caption{Game state read from the SNES working memory (addresses from the community RAM
+map~\cite{smwcentral_ram}; stable-retro places WRAM after 10\,240 bytes of other memory).}
+\label{tab:ram}
+\begin{ruledtabular}
+\begin{tabular}{ll}
+address & content \\
+\colrule
+\texttt{\$94}, \texttt{\$96} & Mario's $x$, $y$ position (16 bit, pixels) \\
+\texttt{\$7B}, \texttt{\$7D} & horizontal, vertical speed (signed) \\
+\texttt{\$13EF}, \texttt{\$1471} & on ground, on a sprite platform \\
+\texttt{\$19}, \texttt{\$71} & power-up state, animation (9: dying) \\
+\texttt{\$1493}, \texttt{\$13C6} & level end (goal tape, boss) \\
+\texttt{\$5D} & number of screens of the level \\
+\texttt{\$7EC800}, \texttt{\$7FC800} & Map16 tile table, low and high byte \\
+\texttt{\$14C8}, \texttt{\$9E} & sprite status and number (12 slots) \\
+\texttt{\$E4}/\texttt{\$14E0}, \texttt{\$D8}/\texttt{\$14D4} & sprite $x$, $y$ position \\
+\texttt{\$1426} & message box open \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+We use the US version of Super Mario World in stable-retro 1.0.1~\cite{stableretro}, starting
+each level from the save-state that stable-retro provides for it. The game ROM is not
+distributed; users have to provide their own copy. An environment step holds one of eight button
+combinations for two frames: none, right, right+run, jump, right+jump, right+run+jump, left and
+left+jump. Message boxes, which freeze the game until a button is pressed, are closed
+automatically.
+
+After every step we read the game state listed in Table~\ref{tab:ram}. For a view of $R\times C$
+tiles with Mario's feet at row $r_0$ and column $c_0$, the cell $(r,c)$ corresponds to the level
+tile
+\begin{equation}
+t_y = \left\lfloor \tfrac{y+24}{16} \right\rfloor - r_0 + r,\qquad
+t_x = \left\lfloor \tfrac{x+8}{16} \right\rfloor - c_0 + c ,
+\end{equation}
+whose tile number is $m = M_\mathrm{lo}[i] + 256\, M_\mathrm{hi}[i]$ with
+$i = 432\lfloor t_x/16\rfloor + 16\,t_y + (t_x \bmod 16)$ in the Map16 table of horizontal
+levels. Numbers $0\mathrm{x}100$--$0\mathrm{x}110$ are ledges (\emph{platform}), higher numbers
+blocks, pipes and slopes (\emph{solid}), $0\mathrm{x}2\mathrm{B}$--$0\mathrm{x}2\mathrm{D}$ coins,
+and all other numbers are treated as empty. Active sprites (status $\geq 8$) are entered in the
+\emph{item} channel if they are power-ups and in the \emph{enemy} channel otherwise (Yoshi and the
+goal tape are ignored). The observation is
+\begin{equation}
+\bm{u}(t) = \bigl[\operatorname{vec}(\bm{G}(t));\, v_x/48;\, v_y/64;\, g;\, p\bigr]\in\mathbb{R}^{5RC+4},
+\end{equation}
+with the one-hot grid $\bm{G}\in\{0,1\}^{R\times C\times5}$, the speeds $v_x,v_y$, and the
+ground and power-up flags $g,p$. We use $(R,C,r_0,c_0)=(16,20,10,4)$, and $(22,24,12,6)$ for the
+taller view. An episode ends when Mario dies (animation 9 or falling below the level), reaches
+the goal, makes no progress for 300 steps, or after 2400 steps (80~s). Progress is
+$\min\{1, x_{\max}/(256S-48)\}$ for a level of $S$ screens.
+
+\subsection{Reservoir}
+\label{sec:methods:res}
+
+The reservoir is a leaky-integrator echo state network~\cite{jaeger2001echo,jaeger2007leaky} with
+$N=3000$ neurons,
+\begin{equation}
+\bm{x}(t) = (\bm{1}-\bm{\lambda})\odot\bm{x}(t-1)
+ + \bm{\lambda}\odot\tanh\!\bigl(\bm{W}\bm{x}(t-1) + \Win\bm{u}(t)\bigr),
+\label{eq:esn}
+\end{equation}
+where $\odot$ is the element-wise product. Each neuron has its own leak rate, drawn log-uniformly,
+$\ln\lambda_i\sim\mathcal{U}(\ln 0.05, \ln 1)$, so that the reservoir contains both fast
+neurons that follow single jumps and slow neurons that integrate over seconds, similar in spirit
+to multi-timescale and deep reservoirs~\cite{gallicchio2017deep}. The recurrent matrix $\bm{W}$
+has $0.01N^2$ nonzero entries drawn from $\mathcal{N}(0,1/(0.01N))$ at random positions and is
+rescaled to spectral radius $\rho=0.9$. The input matrix is spatially local: neuron $i$ is
+connected to all five channels of the tiles in a $5\times5$ patch around a randomly chosen
+center $(r_i,c_i)$, with weights $\mathcal{N}(0,\sigma^2/|P_i|)$, where $|P_i|$ is the number of
+tiles in the patch and $\sigma=1$. The four scalars connect to every neuron with weights
+$\mathcal{N}(0,\sigma^2/4)$. Since the map moves with Mario, each neuron acts like a random
+convolution filter at a fixed position relative to him. The state starts at zero in every
+episode, and all random numbers are drawn from a seeded generator (seed 0), so the reservoir
+is identical in every run.
+
+\subsection{Look-ahead teacher}
+\label{sec:methods:teacher}
+
+At a decision the teacher saves the emulator state and evaluates each of six first actions $a$
+(right+run, right+run+jump, right+jump, right, none, left), held for four steps and followed by
+each of five 30-step continuation macros $m$: keep running; hop (press jump for 12 of every 14
+steps); hold a long jump; wait 10 steps, then hop; and a run-up (back up, run, then jump for wide
+gaps). The score of $a$ is that of its best continuation,
+\begin{equation}
+\begin{split}
+J(a) = \max_{m}\Bigl[&\Delta x_{\max}(a,m) - 2000\,\mathbb{1}_{\mathrm{dead}}\\
+&- 300\,\mathbb{1}_{\mathrm{hurt}} + 3000\,\mathbb{1}_{\mathrm{goal}}\Bigr],
+\end{split}
+\label{eq:teacher}
+\end{equation}
+where $\Delta x_{\max}$ is the new progress in pixels and the indicators mark death, loss of a
+power-up and reaching the goal during the rollout. A rollout that ends falling below its start
+height with no ground in view under Mario is counted as a death, because the pit is often deeper
+than the look-ahead. Ties are broken in the order of the list above. A decision costs about
+1600 emulated frames (1848 when no rollout ends early), and the teacher plays at about two game
+steps per second on one CPU core.
+
+\subsection{Readout and training targets}
+\label{sec:methods:readout}
+
+The readout scores the actions as $\bm{s}(t) = \Wout^{\top}\bm{z}(t)$ with
+$\bm{z}=[\bm{x};1]\in\mathbb{R}^{3001}$. The agent decides every $h=4$ steps,
+$a(t)=\arg\max_a s_a(t)$, and holds the action in between, like the teacher; switching at every
+step cut jumps short, because the jump height in SMW depends on how long the button is held.
+The targets keep the teacher's full ranking instead of a one-hot label,
+\begin{equation}
+y_a = 1 + \frac{1}{\kappa}\,\mathrm{clip}\bigl(J(a) - \max_b J(b),\, -\kappa,\, 0\bigr),
+\qquad \kappa = 32\ \mathrm{px},
+\label{eq:targets}
+\end{equation}
+so that the best action has target 1, an action two tiles of progress worse (or deadly) has
+target 0, and equally good actions share the target 1. Actions the teacher does not try get target
+0. Samples in which the choice matters receive a larger weight
+$w_n = 1 + c\,(\max_a y_{n,a} - \min_a y_{n,a})$ with $c=4$. With the Gram matrix
+$\bm{G} = \frac1n\sum_n w_n \bm{z}_n\bm{z}_n^{\top}$ and
+$\bm{B}=\frac1n\sum_n w_n\bm{z}_n\bm{y}_n^{\top}$, the readout is the ridge solution
+\begin{equation}
+\Wout = \bigl(\bm{G} + \alpha\,\tfrac{\tr\bm{G}}{3001}\,\bm{D}\bigr)^{-1}\bm{B},
+\qquad \bm{D}=\diag(1,\dots,1,0),
+\label{eq:ridge}
+\end{equation}
+where the regularisation is relative to the mean feature energy and the bias is not penalised.
+$\bm{G}$ and $\bm{B}$ are accumulated over all rounds, so the data never has to be stored.
+In each round $\alpha\in\{0.01, 0.1, 1\}$ is chosen by the progress of the agent playing alone on
+the training levels.
+
+\subsection{DAgger with rescues}
+\label{sec:methods:dagger}
+
+In round $k=0,1,\dots$ each training level is played once. At every decision the teacher
+computes its scores (a label), and the executed action is the teacher's with probability
+$\beta_k = 0.5^k$ and the student's otherwise~\cite{ross2011dagger}. With rescues, the emulator
+state and the reservoir state are stored every decision; when Mario dies, both are restored to
+the snapshot closest to two seconds (60 steps) earlier, the teacher controls the next 80 steps, and
+the student then continues. Up to eight rescues are allowed per episode. After each round the
+readout is refitted [Eq.~\eqref{eq:ridge}], and the agent is evaluated alone on all training and
+held-out levels. We report the round with the best training progress. Eight rounds with seven
+parallel emulators take 1.3--1.5~h on a desktop CPU, almost all of it spent in the teacher.
+
+\subsection{Baselines}
+
+\emph{Hold right + run} presses right and run at every step. \emph{Bunny-hop} presses right+run
+and additionally jump for 12 of every 14 steps, the fastest hop pattern in SMW (a jump starts only
+on a fresh press). The \emph{teacher} plays alone with the planner above.
+
+% ================================================================================================
+\section*{Data availability}
+Code, trained readouts, the scripts that produce every figure, and videos of the agent are
+available at \url{https://github.com/fekoester/mario-reservoir}. The emulator and the reservoir are
+deterministic, so the saved readouts reproduce every number in this article exactly. The game ROM
+is not included.
+
+\section*{Competing interests}
+The author declares no competing interests. Super Mario World is a trademark of Nintendo. This
+work is not affiliated with or endorsed by Nintendo.
+
+\bibliography{references}
+
+\end{document}
