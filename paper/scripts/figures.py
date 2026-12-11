@@ -39,6 +39,7 @@ SHORT = {'YoshiIsland1': 'YI1', 'YoshiIsland2': 'YI2', 'YoshiIsland3': 'YI3', 'Y
          'DonutPlains1': 'DP1', 'DonutPlains4': 'DP4', 'DonutPlains5': 'DP5', 'Forest1': 'FI1', 'Forest3': 'FI3',
          'Forest5': 'FI5', 'VanillaDome3': 'VD3', 'VanillaDome5': 'VD5', 'ChocolateIsland2': 'CI2', 'Bridges2': 'BR2'}
 RUNS = ('focus', 'rescue', 'rescue_tall')
+LEGEND3 = {'focus': 'DAgger', 'rescue': 'DAgger + rescues', 'rescue_tall': 'DAgger + rescues, 22×24 view'}
 LABEL = {'focus': 'DAgger', 'rescue': 'DAgger + rescues', 'rescue_tall': 'DAgger + rescues, 22×24 view'}
 # categorical slots 1-3 of the validated reference palette (light mode), fixed order
 COLOR = {'focus': '#2a78d6', 'rescue': '#eb6834', 'rescue_tall': '#1baf7a'}
@@ -153,8 +154,6 @@ def fig_training() -> None:
     hop_tr = np.mean([hop[lv]['progress'] for lv in TRAIN])
     hop_te = np.mean([hop[lv]['progress'] for lv in TEST])
     fig, (ax, axb) = plt.subplots(1, 2, figsize=(COL2, 2.55), gridspec_kw={'width_ratios': [1.0, 1.08], 'wspace': 0.62})
-    end_label = {'focus': 'DAgger', 'rescue': '+ rescues', 'rescue_tall': '+ rescues,\n22×24 view'}
-    ends = {}
     for run in RUNS:
         runs = seed_runs(run)
         x = np.array([[it['samples'] / 1000 for it in r['iterations']] for r in runs]).mean(0)
@@ -162,19 +161,14 @@ def fig_training() -> None:
         te = np.array([[it['test']['progress'] for it in r['iterations']] for r in runs])
         col = COLOR[run]
         ax.fill_between(x, tr.mean(0) - tr.std(0), tr.mean(0) + tr.std(0), color=col, alpha=0.16, lw=0)
-        ax.plot(x, tr.mean(0), '-o', color=col, lw=1.6, ms=3)
+        ax.plot(x, tr.mean(0), '-o', color=col, lw=1.6, ms=3, label=LEGEND3[run])
         ax.plot(x, te.mean(0), '--', color=col, lw=1.0, alpha=0.9)
-        ends[run] = (x[-1], tr.mean(0)[-1])
-    # direct labels at the line ends (nudged apart where they would overlap)
-    pos = {'focus': (2.4, 0.326, 'center'), 'rescue': (16.2, ends['rescue'][1] - 0.045, 'left'),
-           'rescue_tall': (16.2, ends['rescue_tall'][1] + 0.007, 'left')}
-    for run, (xt, yt, ha) in pos.items():
-        ax.text(xt, yt, end_label[run], color=COLOR[run], fontsize=6.8, va='center', ha=ha)
     ax.axhline(hop_tr, color=HOP, lw=0.9)
     ax.text(0.6, hop_tr + 0.008, 'bunny-hop', color=INK2, fontsize=6.6, va='bottom')
     ax.axhline(hop_te, color=HOP, lw=0.9, ls='--')
     ax.text(15.8, 0.07, 'held-out levels (dashed)', color=INK2, fontsize=6.6, va='top', ha='right')
-    ax.set_xlim(0, 20.5)
+    ax.set_xlim(0, 16.8)
+    ax.legend(loc='upper left', handlelength=1.6, fontsize=6.6, borderaxespad=0.3, labelspacing=0.3)
     ax.set_ylim(0, 0.5)
     ax.set_xticks([0, 5, 10, 15])
     ax.set_xlabel('teacher labels collected (thousands)')
