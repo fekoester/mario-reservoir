@@ -53,8 +53,10 @@ random reservoirs. On the seven training levels the best variant reaches $38\pm6
 average over five reservoirs (best reservoir 48\%), on par with a bunny-hopping baseline (35\%)
 that already solves a surprising share of the game. Rewinding the emulator after the student's
 deaths so that the planner labels the rest of the level gives four times more labels per round
-but improves the agent only slightly; a taller view of the scene helps more. The agent does not
-transfer to seven held-out levels ($10\%$, below the baseline's 12\%); we discuss likely causes,
+but improves the agent only slightly; a taller view of the scene helps more. A fair comparison of
+feature maps shows that what helps is the reservoir's fading memory, not its recurrent
+connections, and that the gain is modest (0.36--0.38 with memory, 0.32 without memory or without a
+reservoir). The agent does not transfer to seven held-out levels ($10\%$, below the baseline's 12\%); we discuss likely causes,
 from the small number of training levels to the limits of the teacher and of the input map. We release the code, all trained
 readouts and videos of the agent.
 \end{abstract}
@@ -115,7 +117,9 @@ improvement, while a taller view helps more; (iii) on the levels it was trained 
 variant is on par with a strong constant-action baseline on average and exceeds it with the
 better reservoirs, with a large spread between random reservoirs; (iv) it does not generalise to
 unseen levels, in line with the large number of training levels deep RL agents need for
-generalisation~\cite{cobbe2019quantifying,cobbe2020procgen,kirk2023survey}.
+generalisation~\cite{cobbe2019quantifying,cobbe2020procgen,kirk2023survey}; and (v) in a fair
+comparison of feature maps, the reservoir's benefit comes from its fading memory rather than its
+recurrent connections.
 
 % ================================================================================================
 \section{Results}
@@ -391,6 +395,50 @@ of the neurons ($\lambda_i<0.14$) keeps 13\% of the perturbation after one secon
 seconds, roughly the duration of a jump or of an enemy's approach. Longer dependencies, such as
 remembering an enemy that has left the view, are beyond it.
 
+\subsection{What the reservoir contributes}
+\label{sec:ablation}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_ablation.pdf}
+\caption{Fair comparison of feature maps on the best setup (rescues, $22\times24$ view, eight
+rounds), five random reservoirs each. Diamonds: best round on the training levels; circles: the
+same readouts started after waiting 7--31 steps. Small dots: single reservoirs; bars: $\pm$ one
+standard deviation. Gray lines: bunny-hopping from the original (solid) and the shifted starts
+(dashed).}
+\label{fig:ablation}
+\end{figure}
+
+To separate what the reservoir contributes, we retrained the best setup with variants that change
+only the feature map or the sample weighting, each with the same five seeds and otherwise identical
+data protocols [Fig.~\ref{fig:ablation}]: no reservoir, i.e.\ the readout acts on the observation
+itself; no memory, i.e.\ no recurrent connections and leak rate 1, so the features are a random
+nonlinear projection of the current input; no recurrence, i.e.\ the leak rates of the proposed
+reservoir but no recurrent connections, so every neuron keeps a fading trace of its own input
+patch; one leak rate of 0.5 for all neurons; and the proposed reservoir with the intended sample
+weighting, the spread taken over the six actions the teacher tries. In addition, every trained
+readout was played from shifted starts: Mario waits 7, 15, 23 or 31 steps before the agent takes
+over, so enemies and timing differ from the episodes the agent was trained on.
+
+Memory is the part that matters. Without it the agent reaches $0.32\pm0.02$ (mean of the last
+three rounds $0.27\pm0.02$), the lowest of all variants, against $0.38\pm0.06$ ($0.32\pm0.07$) for
+the proposed reservoir; with five reservoirs the difference is not significant (Welch's $t$-test,
+$p=0.14$). The recurrent connections and the spread of time scales make no measurable difference:
+without recurrent connections the agent reaches $0.38\pm0.04$, with a single leak rate
+$0.36\pm0.03$. The intended sample weighting does not help on the training levels either
+($0.37\pm0.04$) and raises held-out progress only slightly (0.13 vs 0.10). Without any reservoir,
+the readout on the observation itself reaches 0.32 (a single run, as there are no random weights;
+last three rounds 0.30), the level of the variant without memory, and unlike every reservoir
+variant it does not finish Yoshi's Island~2 in its best round (0.85).
+For this task, the useful property of the reservoir is thus a fading memory of its local input
+features over the last second or two [Fig.~\ref{fig:memory}], not its recurrent dynamics.
+
+From shifted starts, all variants lose progress and end up close together (0.28--0.30); so does
+bunny-hopping (0.35 to 0.27). In Super Mario World a few frames of delay change how enemies and
+jumps line up, for a learned and a fixed policy alike. The agents' advantage over bunny-hopping
+on the training levels is therefore small (0.01--0.03) once the start is not the one they were
+trained from.
+
 % ================================================================================================
 \section{Discussion}
 \label{sec:discussion}
@@ -403,7 +451,7 @@ All of this is achieved with $24{,}008$ trained parameters, no reinforcement-lea
 backpropagation. Fitting the readout takes seconds; training time is dominated by the teacher's
 look-ahead in the emulator.
 
-Four results stand out. First, more data alone helps little. Plain DAgger produces labels only
+Five results stand out. First, more data alone helps little. Plain DAgger produces labels only
 from the start of each level because the student dies early; rewinding after deaths triples the
 data, but the agent improves only from 0.28 to 0.29 (last three rounds). We have not established
 why; plausible reasons are that once the whole level is labelled the readout, the input and the
@@ -423,7 +471,13 @@ cannot plan around moving platforms or walls of turn blocks, finishes only four 
 training levels, and often rates several actions as equally good. And the input map itself is
 imperfect [Sec.~\ref{sec:methods:obs}]: it misses water, lava and spikes, treats slopes as walls
 and does not distinguish enemy types, errors that matter more on unseen levels than on levels
-whose labels can be memorised.
+whose labels can be memorised. Fifth, the comparison of feature maps
+[Sec.~\ref{sec:ablation}] locates the reservoir's benefit in its fading memory: leaky neurons
+without recurrent connections do as well as the full reservoir, while random features without
+memory, or no reservoir at all, fall below bunny-hopping (0.32 vs 0.35). For physical
+implementations this is encouraging, since leaky integration is much easier to build than a
+recurrent network with controlled spectral radius; it also means that this task does not yet
+exercise the richer dynamics a recurrent reservoir offers.
 
 The comparison with bunny-hopping is instructive. A constant, open-loop policy already solves a
 third of the training levels, and a learned agent that is only slightly better than this floor
@@ -568,7 +622,8 @@ target 0, and equally good actions share the target 1. Actions the teacher does 
 $c=4$, meant to emphasise moments in which the choice matters. Because the two untried actions
 always have target 0 and the best action target 1, the spread is 1 for every sample, so in all
 runs reported here every sample has the same weight, which cancels from Eq.~\eqref{eq:ridge}: the
-readout is ordinary ridge regression. With the Gram matrix
+readout is ordinary ridge regression. The intended weighting, with the spread taken over the six
+tried actions, is evaluated in Sec.~\ref{sec:ablation}. With the Gram matrix
 $\bm{G} = \frac1n\sum_n w_n \bm{z}_n\bm{z}_n^{\top}$ and
 $\bm{B}=\frac1n\sum_n w_n\bm{z}_n\bm{y}_n^{\top}$, the readout is the ridge solution
 \begin{equation}

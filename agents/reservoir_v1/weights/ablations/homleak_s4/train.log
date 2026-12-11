@@ -1,0 +1,8 @@
+iter 0: beta=1.00 samples=1555 alpha=0.1 teacher/collect finished=0.571 train finished=0.143 prog=0.269 test finished=0.0 prog=0.09 (72s)
+iter 1: beta=0.50 samples=3656 alpha=0.01 teacher/collect finished=0.571 train finished=0.143 prog=0.242 test finished=0.0 prog=0.09 (164s)
+iter 2: beta=0.25 samples=5702 alpha=0.01 teacher/collect finished=0.429 train finished=0.143 prog=0.317 test finished=0.0 prog=0.099 (254s)
+iter 3: beta=0.12 samples=7830 alpha=0.01 teacher/collect finished=0.571 train finished=0.143 prog=0.27 test finished=0.0 prog=0.098 (349s)
+iter 4: beta=0.06 samples=10302 alpha=0.1 teacher/collect finished=0.571 train finished=0.143 prog=0.352 test finished=0.0 prog=0.115 (461s)
+iter 5: beta=0.03 samples=12301 alpha=0.01 teacher/collect finished=0.286 train finished=0.0 prog=0.304 test finished=0.0 prog=0.11 (561s)
+iter 6: beta=0.02 samples=14416 alpha=0.01 teacher/collect finished=0.429 train finished=0.143 prog=0.322 test finished=0.0 prog=0.112 (667s)
+iter 7: beta=0.01 samples=16606 alpha=0.01 teacher/collect finished=0.429 train finished=0.0 prog=0.297 test finished=0.0 prog=0.099 (780s)

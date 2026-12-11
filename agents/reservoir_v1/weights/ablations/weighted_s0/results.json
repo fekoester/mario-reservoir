@@ -1,0 +1,571 @@
+{
+ "config": {
+  "env": {
+   "name": "smw",
+   "grid": {
+    "rows": 22,
+    "cols": 24,
+    "rows_above": 12,
+    "cols_behind": 6
+   }
+  },
+  "reservoir": {
+   "type": "sparse_esn",
+   "size": 3000,
+   "spectral_radius": 0.9,
+   "leak_rate": 0.5,
+   "input_scale": 1.0,
+   "sparsity": 0.01,
+   "seed": 0,
+   "state_norm": "none",
+   "input_structure": "local",
+   "leak_rate_min": 0.05,
+   "leak_rate_max": 1.0,
+   "patch_radius": 2
+  }
+ },
+ "mode": "reservoir",
+ "args": {
+  "out": "runs/ablations/weighted_s0",
+  "mode": "reservoir",
+  "size": 3000,
+  "seed": 0,
+  "iters": 8,
+  "beta_decay": 0.5,
+  "plan_every": 4,
+  "q_clip": 32.0,
+  "critical_weight": 4.0,
+  "critical_over": "tried",
+  "spectral_radius": 0.9,
+  "leak": null,
+  "alphas": "1e-2,1e-1,1",
+  "train_levels": "YoshiIsland1,YoshiIsland2,DonutPlains1,Forest1,DonutPlains5,YoshiIsland4,DonutPlains4",
+  "test_levels": "Forest5,VanillaDome3,VanillaDome5,ChocolateIsland2,Bridges2,Forest3,YoshiIsland3",
+  "max_steps": 2400,
+  "workers": 0,
+  "rollout_procs": 16,
+  "rescues": 8,
+  "grid": "22,24,12,6"
+ },
+ "iterations": [
+  {
+   "iteration": 0,
+   "beta": 1.0,
+   "samples": 1555,
+   "alpha": 1.0,
+   "collect": {
+    "episodes": 7,
+    "finished": 0.571,
+    "progress": 0.794,
+    "died": 0.286,
+    "per_level": {
+     "YoshiIsland1": 0.95,
+     "YoshiIsland2": 0.95,
+     "DonutPlains1": 0.95,
+     "Forest1": 0.95,
+     "DonutPlains5": 0.68,
+     "YoshiIsland4": 0.6,
+     "DonutPlains4": 0.48
+    }
+   },
+   "agreement": 0.102,
+   "train": {
+    "episodes": 7,
+    "finished": 0.0,
+    "progress": 0.164,
+    "died": 1.0,
+    "per_level": {
+     "YoshiIsland1": 0.02,
+     "YoshiIsland2": 0.26,
+     "DonutPlains1": 0.18,
+     "Forest1": 0.04,
+     "DonutPlains5": 0.1,
+     "YoshiIsland4": 0.38,
+     "DonutPlains4": 0.18
+    }
+   },
+   "test": {
+    "episodes": 7,
+    "finished": 0.0,
+    "progress": 0.088,
+    "died": 0.857,
+    "per_level": {
+     "Forest5": 0.13,
+     "VanillaDome3": 0.16,
+     "VanillaDome5": 0.09,
+     "ChocolateIsland2": 0.06,
+     "Bridges2": 0.02,
+     "Forest3": 0.06,
+     "YoshiIsland3": 0.09
+    }
+   },
+   "label_share": [
+    0.107,
+    0.01,
+    0.595,
+    0.0,
+    0.034,
+    0.231,
+    0.023,
+    0.0
+   ],
+   "seconds": 136
+  },
+  {
+   "iteration": 1,
+   "beta": 0.5,
+   "samples": 3401,
+   "alpha": 0.1,
+   "collect": {
+    "episodes": 7,
+    "finished": 0.571,
+    "progress": 0.732,
+    "died": 0.143,
+    "per_level": {
+     "YoshiIsland1": 0.95,
+     "YoshiIsland2": 0.95,
+     "DonutPlains1": 0.95,
+     "Forest1": 0.95,
+     "DonutPlains5": 0.46,
+     "YoshiIsland4": 0.37,
+     "DonutPlains4": 0.48
+    },
+    "rescues": 17,
+    "furthest": 0.732
+   },
+   "agreement": 0.378,
+   "train": {
+    "episodes": 7,
+    "finished": 0.143,
+    "progress": 0.264,
+    "died": 0.857,
+    "per_level": {
+     "YoshiIsland1": 0.02,
+     "YoshiIsland2": 0.95,
+     "DonutPlains1": 0.11,
+     "Forest1": 0.04,
+     "DonutPlains5": 0.13,
+     "YoshiIsland4": 0.26,
+     "DonutPlains4": 0.33
+    }
+   },
+   "test": {
+    "episodes": 7,
+    "finished": 0.0,
+    "progress": 0.095,
+    "died": 1.0,
+    "per_level": {
+     "Forest5": 0.1,
+     "VanillaDome3": 0.15,
+     "VanillaDome5": 0.1,
+     "ChocolateIsland2": 0.06,
+     "Bridges2": 0.08,
+     "Forest3": 0.11,
+     "YoshiIsland3": 0.07
+    }
+   },
+   "label_share": [
+    0.104,
+    0.011,
+    0.612,
+    0.0,
+    0.031,
+    0.215,
+    0.027,
+    0.0
+   ],
+   "seconds": 295
+  },
+  {
+   "iteration": 2,
+   "beta": 0.25,
+   "samples": 5370,
+   "alpha": 0.1,
+   "collect": {
+    "episodes": 7,
+    "finished": 0.429,
+    "progress": 0.684,
+    "died": 0.143,
+    "per_level": {
+     "YoshiIsland1": 0.95,
+     "YoshiIsland2": 0.95,
+     "DonutPlains1": 0.36,
+     "Forest1": 0.95,
+     "DonutPlains5": 0.46,
+     "YoshiIsland4": 0.58,
+     "DonutPlains4": 0.52
+    },
+    "rescues": 25,
+    "furthest": 0.684
+   },
+   "agreement": 0.454,
+   "train": {
+    "episodes": 7,
+    "finished": 0.0,
+    "progress": 0.169,
+    "died": 0.857,
+    "per_level": {
+     "YoshiIsland1": 0.09,
+     "YoshiIsland2": 0.37,
+     "DonutPlains1": 0.18,
+     "Forest1": 0.07,
+     "DonutPlains5": 0.1,
+     "YoshiIsland4": 0.27,
+     "DonutPlains4": 0.11
+    }
+   },
+   "test": {
+    "episodes": 7,
+    "finished": 0.0,
+    "progress": 0.113,
+    "died": 1.0,
+    "per_level": {
+     "Forest5": 0.13,
+     "VanillaDome3": 0.16,
+     "VanillaDome5": 0.05,
+     "ChocolateIsland2": 0.07,
+     "Bridges2": 0.12,
+     "Forest3": 0.2,
+     "YoshiIsland3": 0.07
+    }
+   },
+   "label_share": [
+    0.11,
+    0.011,
+    0.607,
+    0.0,
+    0.032,
+    0.206,
+    0.034,
+    0.0
+   ],
+   "seconds": 463
+  },
+  {
+   "iteration": 3,
+   "beta": 0.125,
+   "samples": 7111,
+   "alpha": 0.01,
+   "collect": {
+    "episodes": 7,
+    "finished": 0.429,
+    "progress": 0.642,
+    "died": 0.143,
+    "per_level": {
+     "YoshiIsland1": 0.95,
+     "YoshiIsland2": 0.95,
+     "DonutPlains1": 0.36,
+     "Forest1": 0.95,
+     "DonutPlains5": 0.46,
+     "YoshiIsland4": 0.34,
+     "DonutPlains4": 0.48
+    },
+    "rescues": 25,
+    "furthest": 0.642
+   },
+   "agreement": 0.431,
+   "train": {
+    "episodes": 7,
+    "finished": 0.143,
+    "progress": 0.332,
+    "died": 0.857,
+    "per_level": {
+     "YoshiIsland1": 0.22,
+     "YoshiIsland2": 0.95,
+     "DonutPlains1": 0.19,
+     "Forest1": 0.16,
+     "DonutPlains5": 0.14,
+     "YoshiIsland4": 0.48,
+     "DonutPlains4": 0.18
+    }
+   },
+   "test": {
+    "episodes": 7,
+    "finished": 0.0,
+    "progress": 0.083,
+    "died": 1.0,
+    "per_level": {
+     "Forest5": 0.1,
+     "VanillaDome3": 0.15,
+     "VanillaDome5": 0.05,
+     "ChocolateIsland2": 0.07,
+     "Bridges2": 0.03,
+     "Forest3": 0.11,
+     "YoshiIsland3": 0.07
+    }
+   },
+   "label_share": [
+    0.102,
+    0.012,
+    0.612,
+    0.0,
+    0.033,
+    0.205,
+    0.036,
+    0.0
+   ],
+   "seconds": 622
+  },
+  {
+   "iteration": 4,
+   "beta": 0.0625,
+   "samples": 9352,
+   "alpha": 0.01,
+   "collect": {
+    "episodes": 7,
+    "finished": 0.429,
+    "progress": 0.737,
+    "died": 0.143,
+    "per_level": {
+     "YoshiIsland1": 0.95,
+     "YoshiIsland2": 0.95,
+     "DonutPlains1": 0.37,
+     "Forest1": 0.95,
+     "DonutPlains5": 0.94,
+     "YoshiIsland4": 0.58,
+     "DonutPlains4": 0.41
+    },
+    "rescues": 35,
+    "furthest": 0.741
+   },
+   "agreement": 0.413,
+   "train": {
+    "episodes": 7,
+    "finished": 0.143,
+    "progress": 0.329,
+    "died": 0.857,
+    "per_level": {
+     "YoshiIsland1": 0.14,
+     "YoshiIsland2": 0.95,
+     "DonutPlains1": 0.33,
+     "Forest1": 0.2,
+     "DonutPlains5": 0.15,
+     "YoshiIsland4": 0.2,
+     "DonutPlains4": 0.33
+    }
+   },
+   "test": {
+    "episodes": 7,
+    "finished": 0.0,
+    "progress": 0.14,
+    "died": 1.0,
+    "per_level": {
+     "Forest5": 0.28,
+     "VanillaDome3": 0.15,
+     "VanillaDome5": 0.05,
+     "ChocolateIsland2": 0.07,
+     "Bridges2": 0.13,
+     "Forest3": 0.23,
+     "YoshiIsland3": 0.06
+    }
+   },
+   "label_share": [
+    0.11,
+    0.013,
+    0.605,
+    0.0,
+    0.031,
+    0.206,
+    0.036,
+    0.0
+   ],
+   "seconds": 756
+  },
+  {
+   "iteration": 5,
+   "beta": 0.03125,
+   "samples": 11193,
+   "alpha": 0.01,
+   "collect": {
+    "episodes": 7,
+    "finished": 0.429,
+    "progress": 0.612,
+    "died": 0.143,
+    "per_level": {
+     "YoshiIsland1": 0.95,
+     "YoshiIsland2": 0.95,
+     "DonutPlains1": 0.39,
+     "Forest1": 0.95,
+     "DonutPlains5": 0.26,
+     "YoshiIsland4": 0.37,
+     "DonutPlains4": 0.41
+    },
+    "rescues": 27,
+    "furthest": 0.615
+   },
+   "agreement": 0.428,
+   "train": {
+    "episodes": 7,
+    "finished": 0.143,
+    "progress": 0.288,
+    "died": 0.857,
+    "per_level": {
+     "YoshiIsland1": 0.14,
+     "YoshiIsland2": 0.95,
+     "DonutPlains1": 0.22,
+     "Forest1": 0.07,
+     "DonutPlains5": 0.18,
+     "YoshiIsland4": 0.28,
+     "DonutPlains4": 0.18
+    }
+   },
+   "test": {
+    "episodes": 7,
+    "finished": 0.0,
+    "progress": 0.139,
+    "died": 1.0,
+    "per_level": {
+     "Forest5": 0.08,
+     "VanillaDome3": 0.27,
+     "VanillaDome5": 0.16,
+     "ChocolateIsland2": 0.07,
+     "Bridges2": 0.1,
+     "Forest3": 0.23,
+     "YoshiIsland3": 0.06
+    }
+   },
+   "label_share": [
+    0.105,
+    0.013,
+    0.612,
+    0.0,
+    0.032,
+    0.204,
+    0.034,
+    0.0
+   ],
+   "seconds": 871
+  },
+  {
+   "iteration": 6,
+   "beta": 0.015625,
+   "samples": 13388,
+   "alpha": 0.1,
+   "collect": {
+    "episodes": 7,
+    "finished": 0.571,
+    "progress": 0.752,
+    "died": 0.286,
+    "per_level": {
+     "YoshiIsland1": 0.95,
+     "YoshiIsland2": 0.95,
+     "DonutPlains1": 0.95,
+     "Forest1": 0.95,
+     "DonutPlains5": 0.46,
+     "YoshiIsland4": 0.5,
+     "DonutPlains4": 0.5
+    },
+    "rescues": 35,
+    "furthest": 0.752
+   },
+   "agreement": 0.413,
+   "train": {
+    "episodes": 7,
+    "finished": 0.143,
+    "progress": 0.343,
+    "died": 0.714,
+    "per_level": {
+     "YoshiIsland1": 0.14,
+     "YoshiIsland2": 0.95,
+     "DonutPlains1": 0.18,
+     "Forest1": 0.07,
+     "DonutPlains5": 0.26,
+     "YoshiIsland4": 0.36,
+     "DonutPlains4": 0.43
+    }
+   },
+   "test": {
+    "episodes": 7,
+    "finished": 0.0,
+    "progress": 0.159,
+    "died": 0.857,
+    "per_level": {
+     "Forest5": 0.13,
+     "VanillaDome3": 0.16,
+     "VanillaDome5": 0.3,
+     "ChocolateIsland2": 0.07,
+     "Bridges2": 0.06,
+     "Forest3": 0.33,
+     "YoshiIsland3": 0.07
+    }
+   },
+   "label_share": [
+    0.098,
+    0.014,
+    0.617,
+    0.0,
+    0.033,
+    0.207,
+    0.032,
+    0.0
+   ],
+   "seconds": 1007
+  },
+  {
+   "iteration": 7,
+   "beta": 0.0078125,
+   "samples": 15146,
+   "alpha": 0.1,
+   "collect": {
+    "episodes": 7,
+    "finished": 0.429,
+    "progress": 0.63,
+    "died": 0.143,
+    "per_level": {
+     "YoshiIsland1": 0.95,
+     "YoshiIsland2": 0.95,
+     "DonutPlains1": 0.37,
+     "Forest1": 0.95,
+     "DonutPlains5": 0.26,
+     "YoshiIsland4": 0.43,
+     "DonutPlains4": 0.48
+    },
+    "rescues": 27,
+    "furthest": 0.631
+   },
+   "agreement": 0.426,
+   "train": {
+    "episodes": 7,
+    "finished": 0.143,
+    "progress": 0.298,
+    "died": 0.714,
+    "per_level": {
+     "YoshiIsland1": 0.14,
+     "YoshiIsland2": 0.95,
+     "DonutPlains1": 0.18,
+     "Forest1": 0.07,
+     "DonutPlains5": 0.2,
+     "YoshiIsland4": 0.43,
+     "DonutPlains4": 0.11
+    }
+   },
+   "test": {
+    "episodes": 7,
+    "finished": 0.0,
+    "progress": 0.123,
+    "died": 1.0,
+    "per_level": {
+     "Forest5": 0.13,
+     "VanillaDome3": 0.15,
+     "VanillaDome5": 0.15,
+     "ChocolateIsland2": 0.07,
+     "Bridges2": 0.06,
+     "Forest3": 0.23,
+     "YoshiIsland3": 0.07
+    }
+   },
+   "label_share": [
+    0.099,
+    0.014,
+    0.614,
+    0.0,
+    0.034,
+    0.207,
+    0.033,
+    0.0
+   ],
+   "seconds": 1098
+  }
+ ],
+ "best_iteration": 6
+}

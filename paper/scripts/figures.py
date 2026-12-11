@@ -417,8 +417,46 @@ def fig_schematic_parts() -> None:
     plt.imsave(FIG / 'schematic_grid.png', np.clip(big, 0, 1))
 
 
+def fig_ablation() -> None:
+    """Fair comparison: what the reservoir contributes (best setup, five reservoirs each)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from ablation_stats import summary  # noqa: PLC0415
+
+    s = summary()
+    order = ['reservoir (proposed)', 'no recurrence (leaks 0.05-1)', 'one leak rate (0.5)',
+             'reservoir, intended weighting', 'no memory (leak 1, no recurrence)', 'no reservoir (input only)']
+    order = [o for o in order if o in s]
+    hop = json.loads((DATA / 'starts_hop.json').read_text())
+    hop0 = np.mean([hop[lv]['0'] for lv in TRAIN])
+    hops = np.mean([[v for d, v in hop[lv].items() if d != '0'] for lv in TRAIN])
+    fig, ax = plt.subplots(figsize=(COL1, 2.35))
+    y = np.arange(len(order))[::-1]
+    for yi, name in zip(y, order):
+        v = s[name]
+        ax.scatter(v['best'], np.full(len(v['best']), yi + 0.12), s=9, color=COLOR['focus'], alpha=0.5, lw=0)
+        ax.errorbar(v['best'].mean(), yi + 0.12, xerr=v['best'].std() if v['n'] > 1 else None, fmt='D', ms=4,
+                    color=COLOR['focus'], elinewidth=1, capsize=2)
+        if len(v['shifted']):
+            ax.scatter(v['shifted'], np.full(len(v['shifted']), yi - 0.12), s=9, color=COLOR['rescue'], alpha=0.5, lw=0)
+            ax.errorbar(v['shifted'].mean(), yi - 0.12, xerr=v['shifted'].std() if len(v['shifted']) > 1 else None,
+                        fmt='o', ms=4, mfc='white', color=COLOR['rescue'], elinewidth=1, capsize=2)
+    ax.axvline(hop0, color=HOP, lw=1.0)
+    ax.axvline(hops, color=HOP, lw=1.0, ls='--')
+    ax.text(hop0 + 0.003, len(order) - 0.45, 'bunny-hop', color=INK2, fontsize=6.3, va='bottom')
+    ax.text(hops - 0.003, len(order) - 0.45, 'shifted', color=INK2, fontsize=6.3, va='bottom', ha='right')
+    ax.set_yticks(y, [o.replace(' (', '\n(') for o in order], fontsize=6.6)
+    ax.set_ylim(-0.6, len(order) - 0.2)
+    ax.set_xlabel('progress on training levels (fraction)')
+    ax.scatter([], [], marker='D', color=COLOR['focus'], label='best round')
+    ax.scatter([], [], marker='o', facecolor='white', edgecolor=COLOR['rescue'], label='shifted starts')
+    ax.legend(loc='lower center', bbox_to_anchor=(0.5, 1.0), ncol=2, handletextpad=0.3, borderaxespad=0.2)
+    ax.grid(axis='x', color=GRID, lw=0.5)
+    ax.set_axisbelow(True)
+    fig.savefig(FIG / 'fig_ablation.pdf')
+    plt.close(fig)
+
 FIGURES = {'input': fig_input, 'video': fig_video, 'training': fig_training, 'levels': fig_levels,
-           'episode': fig_episode, 'memory': fig_memory, 'schematic': fig_schematic_parts}
+           'episode': fig_episode, 'memory': fig_memory, 'schematic': fig_schematic_parts, 'ablation': fig_ablation}
 
 if __name__ == '__main__':
     FIG.mkdir(parents=True, exist_ok=True)

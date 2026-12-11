@@ -74,6 +74,27 @@ Over five random reservoirs (seeds 0-4, best round; `python paper/scripts/seed_s
 | DAgger + rescues | 0.33 ± 0.04 | 0.29 ± 0.03 | 0.11 ± 0.02 | 5/5 |
 | DAgger + rescues, 22 × 24 | 0.38 ± 0.06 | 0.32 ± 0.07 | 0.10 ± 0.01 | 5/5 |
 
+Fair comparison of feature maps on the best setup (rescues, 22 × 24, 8 rounds, 5 reservoirs each;
+`paper/scripts/ablations.sh`, `paper/scripts/ablation_stats.py`; readouts in `weights/ablations/`).
+"Shifted starts": the same readouts after Mario waits 7-31 steps (`paper/scripts/eval_starts.py`).
+
+| feature map | best round | last 3 rounds | held-out | shifted starts |
+|---|---:|---:|---:|---:|
+| reservoir (proposed) | 0.38 ± 0.06 | 0.32 ± 0.07 | 0.10 | 0.30 |
+| no recurrence (leaks 0.05-1) | 0.38 ± 0.04 | 0.33 ± 0.03 | 0.12 | 0.30 |
+| one leak rate (0.5) | 0.36 ± 0.03 | 0.31 ± 0.02 | 0.11 | 0.29 |
+| reservoir, intended sample weighting | 0.37 ± 0.04 | 0.31 ± 0.02 | 0.13 | 0.28 |
+| no memory (leak 1, no recurrence) | 0.32 ± 0.02 | 0.27 ± 0.02 | 0.10 | 0.28 |
+| no reservoir (readout on the input, 1 run) | 0.32 | 0.30 | 0.10 | 0.29 |
+| bunny-hop | 0.35 | – | 0.12 | 0.27 |
+
+Memory helps (0.36-0.38 vs 0.32); recurrent connections and the spread of leak rates do not
+measurably. From shifted starts every policy, bunny-hop included, loses progress.
+
+Note on the sample weighting: as used in all saved runs, `--critical-weight` takes the target spread
+over all 8 actions; the 2 actions the teacher never tries always have target 0, so the weight is the
+same for every sample and has no effect. `--critical-over tried` gives the intended weighting.
+
 Numbers are mean progress (fraction of the level). Per level, `rescue_tall`: Yoshi's Island 1 0.43,
 Yoshi's Island 2 finished, Donut Plains 1 0.60, Forest 1 0.30, Donut Plains 5 0.31,
 Yoshi's Island 4 0.61, Donut Plains 4 0.17.
