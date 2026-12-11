@@ -234,13 +234,17 @@ fixed offset from Mario for as long as he carries it.
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_training.pdf}
-\caption{Training over DAgger rounds for plain DAgger, DAgger with rescues, and DAgger with
-rescues and a taller $22\times24$ view. Lines show the mean over five random reservoirs (seeds
+\caption{Training over DAgger rounds and the comparison of feature maps. (a)--(c) Plain DAgger, DAgger with rescues, and DAgger with
+rescues and a taller $22\times24$ view; lines show the mean over five random reservoirs (seeds
 0--4), bands $\pm$ one standard deviation. (a) Mean progress of the agent playing alone on the
 seven training levels (solid) and the seven held-out levels (dashed); gray lines show the
 bunny-hop baseline, the dotted line the readout fitted only on the teacher's demonstrations
 (round 0, $16\times20$ view). (b) Number of teacher labels collected. (c) Fraction of decisions in
-which the agent's choice agrees with the teacher's.}
+which the agent's choice agrees with the teacher's. (d) Fair comparison of feature maps on the best
+setup (rescues, $22\times24$ view, eight rounds; Sec.~\ref{sec:ablation}): best round on the
+training levels (diamonds) and the same readouts started after waiting 7--31 steps (circles); small
+dots are single reservoirs, bars $\pm$ one standard deviation, gray lines bunny-hopping from the
+original (solid) and the shifted starts (dashed).}
 \label{fig:training}
 \end{figure*}
 
@@ -398,20 +402,9 @@ remembering an enemy that has left the view, are beyond it.
 \subsection{What the reservoir contributes}
 \label{sec:ablation}
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/fig_ablation.pdf}
-\caption{Fair comparison of feature maps on the best setup (rescues, $22\times24$ view, eight
-rounds), five random reservoirs each. Diamonds: best round on the training levels; circles: the
-same readouts started after waiting 7--31 steps. Small dots: single reservoirs; bars: $\pm$ one
-standard deviation. Gray lines: bunny-hopping from the original (solid) and the shifted starts
-(dashed).}
-\label{fig:ablation}
-\end{figure}
-
 To separate what the reservoir contributes, we retrained the best setup with variants that change
 only the feature map or the sample weighting, each with the same five seeds and otherwise identical
-data protocols [Fig.~\ref{fig:ablation}]: no reservoir, i.e.\ the readout acts on the observation
+data protocols [Fig.~\ref{fig:training}(d)]: no reservoir, i.e.\ the readout acts on the observation
 itself; no memory, i.e.\ no recurrent connections and leak rate 1, so the features are a random
 nonlinear projection of the current input; no recurrence, i.e.\ the leak rates of the proposed
 reservoir but no recurrent connections, so every neuron keeps a fading trace of its own input

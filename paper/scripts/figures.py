@@ -152,7 +152,9 @@ def fig_training() -> None:
     hop_te = np.mean([hop[lv]['progress'] for lv in TEST])
     # round 0 (readout fitted on teacher demonstrations only), 16x20 view, mean over the reservoirs
     bc = float(np.mean([r['iterations'][0]['train']['progress'] for r in seed_runs('rescue')]))
-    fig, axes = plt.subplots(1, 3, figsize=(COL2, 2.05), gridspec_kw={'wspace': 0.38})
+    fig = plt.figure(figsize=(COL2, 4.15))
+    gs = fig.add_gridspec(2, 3, height_ratios=[1.0, 0.92], hspace=0.62, wspace=0.38)
+    axes = [fig.add_subplot(gs[0, i]) for i in range(3)]
     n_seeds = {}
     for run in RUNS:
         runs = seed_runs(run)
@@ -186,7 +188,7 @@ def fig_training() -> None:
     ax.text(0.1, 0.035, 'held-out levels (dashed)', color=INK2, fontsize=6.5, ha='left', va='bottom')
     ax.set_ylim(0, 0.55)
     ax.set_ylabel('mean progress (fraction of level)')
-    fig.legend(*ax.get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.5, 0.98), ncol=3,
+    fig.legend(*ax.get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.5, 0.985), ncol=3,
                handlelength=1.8, columnspacing=2.0)
     axes[1].set_ylabel('teacher labels (thousands)')
     axes[2].set_ylabel('agreement with teacher')
@@ -197,6 +199,9 @@ def fig_training() -> None:
         ax.grid(axis='y', color=GRID, lw=0.5)
         ax.set_axisbelow(True)
         panel(ax, 'abc'[i])
+    axd = fig.add_subplot(gs[1, :])
+    draw_ablation(axd)
+    panel(axd, 'd')
     fig.savefig(FIG / 'fig_training.pdf')
     plt.close(fig)
     print('seeds per variant:', n_seeds)
@@ -417,8 +422,8 @@ def fig_schematic_parts() -> None:
     plt.imsave(FIG / 'schematic_grid.png', np.clip(big, 0, 1))
 
 
-def fig_ablation() -> None:
-    """Fair comparison: what the reservoir contributes (best setup, five reservoirs each)."""
+def draw_ablation(ax) -> None:
+    """Fair comparison of feature maps (best setup: rescues + 22x24 view, five reservoirs each)."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from ablation_stats import summary  # noqa: PLC0415
 
@@ -429,34 +434,33 @@ def fig_ablation() -> None:
     hop = json.loads((DATA / 'starts_hop.json').read_text())
     hop0 = np.mean([hop[lv]['0'] for lv in TRAIN])
     hops = np.mean([[v for d, v in hop[lv].items() if d != '0'] for lv in TRAIN])
-    fig, ax = plt.subplots(figsize=(COL1, 2.35))
+    col = COLOR['rescue_tall']
     y = np.arange(len(order))[::-1]
     for yi, name in zip(y, order):
         v = s[name]
-        ax.scatter(v['best'], np.full(len(v['best']), yi + 0.12), s=9, color=COLOR['focus'], alpha=0.5, lw=0)
-        ax.errorbar(v['best'].mean(), yi + 0.12, xerr=v['best'].std() if v['n'] > 1 else None, fmt='D', ms=4,
-                    color=COLOR['focus'], elinewidth=1, capsize=2)
+        ax.scatter(v['best'], np.full(len(v['best']), yi + 0.14), s=8, color=col, alpha=0.45, lw=0)
+        ax.errorbar(v['best'].mean(), yi + 0.14, xerr=v['best'].std() if v['n'] > 1 else None, fmt='D', ms=4,
+                    color=col, elinewidth=1, capsize=2)
         if len(v['shifted']):
-            ax.scatter(v['shifted'], np.full(len(v['shifted']), yi - 0.12), s=9, color=COLOR['rescue'], alpha=0.5, lw=0)
-            ax.errorbar(v['shifted'].mean(), yi - 0.12, xerr=v['shifted'].std() if len(v['shifted']) > 1 else None,
-                        fmt='o', ms=4, mfc='white', color=COLOR['rescue'], elinewidth=1, capsize=2)
+            ax.scatter(v['shifted'], np.full(len(v['shifted']), yi - 0.14), s=8, color=col, alpha=0.45, lw=0)
+            ax.errorbar(v['shifted'].mean(), yi - 0.14, xerr=v['shifted'].std() if len(v['shifted']) > 1 else None,
+                        fmt='o', ms=4, mfc='white', color=col, elinewidth=1, capsize=2)
     ax.axvline(hop0, color=HOP, lw=1.0)
     ax.axvline(hops, color=HOP, lw=1.0, ls='--')
-    ax.text(hop0 + 0.003, len(order) - 0.45, 'bunny-hop', color=INK2, fontsize=6.3, va='bottom')
-    ax.text(hops - 0.003, len(order) - 0.45, 'shifted', color=INK2, fontsize=6.3, va='bottom', ha='right')
-    ax.set_yticks(y, [o.replace(' (', '\n(') for o in order], fontsize=6.6)
-    ax.set_ylim(-0.6, len(order) - 0.2)
-    ax.set_xlabel('progress on training levels (fraction)')
-    ax.scatter([], [], marker='D', color=COLOR['focus'], label='best round')
-    ax.scatter([], [], marker='o', facecolor='white', edgecolor=COLOR['rescue'], label='shifted starts')
-    ax.legend(loc='lower center', bbox_to_anchor=(0.5, 1.0), ncol=2, handletextpad=0.3, borderaxespad=0.2)
+    ax.text(hop0 + 0.002, len(order) - 0.42, 'bunny-hop', color=INK2, fontsize=6.5, va='bottom')
+    ax.text(hops - 0.002, len(order) - 0.42, 'bunny-hop, shifted', color=INK2, fontsize=6.5, va='bottom', ha='right')
+    ax.set_yticks(y, order, fontsize=7)
+    ax.set_ylim(-0.6, len(order) + 0.15)
+    ax.set_xlabel('progress on training levels (rescues, 22×24 view; five reservoirs each)')
+    ax.errorbar([], [], fmt='D', ms=4, color=col, label='best round')
+    ax.errorbar([], [], fmt='o', ms=4, mfc='white', color=col, label='same readouts, shifted starts')
+    ax.legend(loc='lower right', handletextpad=0.3, borderaxespad=0.2, fontsize=6.8)
     ax.grid(axis='x', color=GRID, lw=0.5)
     ax.set_axisbelow(True)
-    fig.savefig(FIG / 'fig_ablation.pdf')
-    plt.close(fig)
+
 
 FIGURES = {'input': fig_input, 'video': fig_video, 'training': fig_training, 'levels': fig_levels,
-           'episode': fig_episode, 'memory': fig_memory, 'schematic': fig_schematic_parts, 'ablation': fig_ablation}
+           'episode': fig_episode, 'memory': fig_memory, 'schematic': fig_schematic_parts}
 
 if __name__ == '__main__':
     FIG.mkdir(parents=True, exist_ok=True)
