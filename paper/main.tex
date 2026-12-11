@@ -38,27 +38,24 @@ a frozen echo state network trained by imitating a save-state planner}
 \date{\today}
 
 \begin{abstract}
-Reservoir computing trains only a linear readout on top of a fixed random recurrent network and
-has mostly been studied on time-series prediction. Here we ask whether this minimal learning
-scheme can control an agent in a real video game. A frozen echo state network of 3000 leaky
-neurons with spatially local input weights and a broad distribution of time scales receives a
-tile map of the surroundings of the player, read from the working memory of the Super Nintendo
-game Super Mario World running in an emulator. The only trained parameters are the
-$3001\times 8$ weights of a linear readout that scores eight button combinations. They are
-obtained in closed form by ridge regression on soft labels produced by a look-ahead planner that
-searches with emulator save-states, and the training data are collected in dataset-aggregation
-(DAgger) rounds in which the reservoir agent itself drives. Without a reinforcement-learning reward
-or backpropagation the agent finishes the level Yoshi's Island~2 on its own, with each of five
-random reservoirs. On the seven training levels the best variant reaches $38\pm6\%$ of a level on
-average over five reservoirs (best reservoir 48\%), on par with a bunny-hopping baseline (35\%)
-that already solves a surprising share of the game. Rewinding the emulator after the student's
-deaths so that the planner labels the rest of the level gives four times more labels per round
-but improves the agent only slightly; a taller view of the scene helps more. A fair comparison of
-feature maps suggests that any benefit of the reservoir comes from its fading memory rather than
-its recurrent connections; the difference is small and not statistically significant with five
-reservoirs (0.36--0.38 with memory, 0.32 without memory or without a reservoir). The agent does not transfer to seven held-out levels ($10\%$, below the baseline's 12\%); we discuss likely causes,
-from the small number of training levels to the limits of the teacher and of the input map. We release the code, all trained
-readouts and videos of the agent.
+Reservoir computing trains only a linear readout on a fixed random recurrent network and has
+mostly been studied on time-series prediction. Here we ask whether this minimal scheme can control
+an agent in a real video game. A frozen echo state network of 3000 leaky neurons with local input
+weights and a broad range of time scales receives a tile map of the player's surroundings, read
+from the working memory of the Super Nintendo game Super Mario World running in an emulator. Only
+the $3001\times 8$ weights of a linear readout are trained, in closed form by ridge regression on
+soft labels from a look-ahead planner that searches with emulator save-states, in
+dataset-aggregation (DAgger) rounds in which the agent itself drives. Without a
+reinforcement-learning reward or backpropagation, the agent finishes the level Yoshi's Island~2 on
+its own. On seven training levels the best variant reaches $38\pm6\%$ of a level on average over
+five random reservoirs (best 48\%), on par with a strong bunny-hopping baseline (35\%). Rewinding
+the emulator after the agent's deaths so that the planner labels the rest of the level gives four
+times more labels per round but improves the agent only slightly; a taller view helps more. A fair
+comparison of feature maps suggests that any benefit of the reservoir comes from its fading memory
+rather than its recurrent connections, although the difference is not statistically significant
+with five reservoirs. The agent does not transfer to seven held-out levels ($10\%$, below the
+baseline's 12\%); we discuss likely causes. We release the code, all trained readouts and videos
+of the agent.
 \end{abstract}
 
 \maketitle
