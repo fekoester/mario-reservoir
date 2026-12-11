@@ -13,7 +13,7 @@ DAgger round, readout.npy for the round with the best training progress, and res
 Speed: the levels of a round are played in parallel (--workers, default: one per level), and the
 teacher's look-ahead runs in a shared pool of rollout processes (--rollout-procs, default: one per
 CPU thread), so all cores help whichever levels are still running. Results do not depend on either
-setting. Install the faster emulator core with scripts/build_snes_core.sh for another ~1.6x.
+setting. Install the faster emulator core with scripts/build_snes_core.sh for another ~2.7x.
 
 Needs your own ROM imported once: python -m stable_retro.import <dir with the .sfc>.
 """
