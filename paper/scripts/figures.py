@@ -120,8 +120,9 @@ def fig_input() -> None:
     ax.set_title('reservoir input (16×20×5)', color=INK2, fontsize=7)
     ax.text(0.5, -0.04, f'+ $v_x$={vx:+.2f}, $v_y$={vy:+.2f}, ground={ground:.0f}, power={power:.0f}',
             transform=ax.transAxes, ha='center', va='top', color=INK2, fontsize=6.5)
-    handles = [Patch(color=CH_COLOR[n], label=n) for n in CHANNEL_NAMES] + [Patch(fill=False, ec=INK, label='Mario')]
-    fig.legend(handles=handles, loc='upper center', bbox_to_anchor=(0.5, 0.06), ncol=6, handlelength=0.9,
+    names = {'solid': 'solid (all sides)', 'platform': 'platform (top only)'}
+    handles = [Patch(color=CH_COLOR[n], label=names.get(n, n)) for n in CHANNEL_NAMES] + [Patch(fill=False, ec=INK, label='Mario')]
+    fig.legend(handles=handles, loc='upper center', bbox_to_anchor=(0.5, 0.06), ncol=3, handlelength=0.9,
                columnspacing=0.8, handletextpad=0.4, fontsize=6.5)
     panel(ax, 'b')
     fig.savefig(FIG / 'fig_input.pdf')

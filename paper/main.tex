@@ -198,8 +198,10 @@ as a fraction of the level length, where 0.95 means the goal was reached.
 Island~2: Mario carries a Koopa shell below a ledge with a row of Koopa Troopas. (b) The
 observation the reservoir receives at the same step: a $16\times20$ map of 16-pixel tiles with
 Mario's feet at row 10 and column 4 (black frame), one-hot over five channels, plus four
-scalars. Ledges that can be jumped through from below are \emph{platform} tiles; the
-interior of the ground is passable decoration in the game's tile set and therefore empty.}
+scalars. \emph{Solid} tiles block from all sides (blocks, pipes, walls; none in view here).
+\emph{Platform} tiles carry Mario from above but let him pass from below and from the sides. In
+Yoshi's Island~2 both the ground and the raised tan ledges are of this kind: their top row is
+tile 0x100, and the dirt underneath is passable decoration (tile 0x03F) and therefore empty.}
 \label{fig:input}
 \end{figure}
 
@@ -452,7 +454,11 @@ whose tile number is $m = M_\mathrm{lo}[i] + 256\, M_\mathrm{hi}[i]$ with
 $i = 432\lfloor t_x/16\rfloor + 16\,t_y + (t_x \bmod 16)$ in the Map16 table of horizontal
 levels. Numbers $0\mathrm{x}100$--$0\mathrm{x}110$ are ledges (\emph{platform}), higher numbers
 blocks, pipes and slopes (\emph{solid}), $0\mathrm{x}2\mathrm{B}$--$0\mathrm{x}2\mathrm{D}$ coins,
-and all other numbers are treated as empty. Active sprites (status $\geq 8$) are entered in the
+and all other numbers are treated as empty. This rule is a simplification. Writing each of the
+512 tiles into a running level and reading the game's collision flags later confirmed it for
+the ledge and ground tiles that make up most of the training levels. Elsewhere it misses water,
+lava and spikes, treats slopes as walls, and marks some passable decoration as solid. Active
+sprites (status $\geq 8$) are entered in the
 \emph{item} channel if they are power-ups and in the \emph{enemy} channel otherwise (Yoshi and the
 goal tape are ignored). The observation is
 \begin{equation}
