@@ -150,7 +150,8 @@ def fig_training() -> None:
     hop = json.loads((DATA / 'baselines.json').read_text())['hop']
     hop_tr = np.mean([hop[lv]['progress'] for lv in TRAIN])
     hop_te = np.mean([hop[lv]['progress'] for lv in TEST])
-    bc = results('rescue')['iterations'][0]['train']['progress']  # round 0: teacher demonstrations only
+    # round 0 (readout fitted on teacher demonstrations only), 16x20 view, mean over the reservoirs
+    bc = float(np.mean([r['iterations'][0]['train']['progress'] for r in seed_runs('rescue')]))
     fig, axes = plt.subplots(1, 3, figsize=(COL2, 2.05), gridspec_kw={'wspace': 0.38})
     n_seeds = {}
     for run in RUNS:
@@ -181,8 +182,8 @@ def fig_training() -> None:
     ax.axhline(hop_te, color=HOP, lw=1.0, ls='--')
     ax.axhline(bc, color=INK2, lw=0.9, ls=':')
     ax.text(0.1, hop_tr + 0.01, 'bunny-hop', color=INK2, fontsize=6.5, ha='left', va='bottom')
-    ax.text(7.2, bc + 0.008, f'teacher data only ({bc:.2f})', color=INK2, fontsize=6.5, ha='right', va='bottom')
-    ax.text(0.1, 0.135, 'held-out levels (dashed)', color=INK2, fontsize=6.5, ha='left', va='bottom')
+    ax.text(7.2, bc - 0.008, f'teacher data only ({bc:.2f})', color=INK2, fontsize=6.5, ha='right', va='top')
+    ax.text(0.1, 0.035, 'held-out levels (dashed)', color=INK2, fontsize=6.5, ha='left', va='bottom')
     ax.set_ylim(0, 0.55)
     ax.set_ylabel('mean progress (fraction of level)')
     fig.legend(*ax.get_legend_handles_labels(), loc='lower center', bbox_to_anchor=(0.5, 0.98), ncol=3,

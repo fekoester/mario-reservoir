@@ -48,14 +48,15 @@ $3001\times 8$ weights of a linear readout that scores eight button combinations
 obtained in closed form by ridge regression on soft labels produced by a look-ahead planner that
 searches with emulator save-states, and the training data are collected in dataset-aggregation
 (DAgger) rounds in which the reservoir agent itself drives. Without reward signals or
-backpropagation the agent finishes the level Yoshi's Island~2 on its own and reaches on
-average 48\% of the seven training levels, above a bunny-hopping baseline (35\%) that already
-solves a surprising share of the game. Rewinding the emulator after the student's deaths so that
-the planner labels the rest of the level raises the number of labels per round
-fourfold, and a taller view of the scene adds further. The agent does not transfer to
-seven held-out levels (9\%, below the baseline), which we trace to the small number of training
-levels and to the limits of the teacher. We release the code, the trained readouts and videos of
-the agent.
+backpropagation the agent finishes the level Yoshi's Island~2 on its own, with each of five
+random reservoirs. On the seven training levels the best variant reaches $38\pm6\%$ of a level on
+average over five reservoirs (best reservoir 48\%), on par with a bunny-hopping baseline (35\%)
+that already solves a surprising share of the game. Rewinding the emulator after the student's
+deaths so that the planner labels the rest of the level gives four times more labels per round
+but improves the agent only slightly; a taller view of the scene helps more. The agent does not
+transfer to seven held-out levels ($10\%$, below the baseline's 12\%), which we trace to the small
+number of training levels and to the limits of the teacher. We release the code, all trained
+readouts and videos of the agent.
 \end{abstract}
 
 \maketitle
@@ -107,11 +108,13 @@ the agent receives a coarse tile map of its surroundings read directly from the 
 memory, which keeps the input small and interpretable.
 
 Our main findings are: (i) a frozen reservoir with a closed-form linear readout learns to play
-the real game and finishes a complete level without any reward or backpropagation; (ii) data, not
-the readout, is the first bottleneck, and DAgger rescues remove most of it; (iii) on the levels
-it was trained on, the agent clearly exceeds a strong constant-action baseline, but (iv) it does
-not generalise to unseen levels, in line with the large number of training levels deep RL agents
-need for generalisation~\cite{cobbe2019quantifying,cobbe2020procgen,kirk2023survey}.
+the real game and finishes a complete level without any reward or backpropagation, reliably over
+random reservoirs; (ii) rescues remove the data bottleneck of plain DAgger but buy only a small
+improvement, while a taller view helps more; (iii) on the levels it was trained on, the best
+variant is on par with a strong constant-action baseline on average and exceeds it with the
+better reservoirs, with a large spread between random reservoirs; (iv) it does not generalise to
+unseen levels, in line with the large number of training levels deep RL agents need for
+generalisation~\cite{cobbe2019quantifying,cobbe2020procgen,kirk2023survey}.
 
 % ================================================================================================
 \section{Results}
@@ -225,11 +228,13 @@ fixed offset from Mario for as long as he carries it.
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_training.pdf}
-\caption{Training over DAgger rounds for plain DAgger (three rounds), DAgger with rescues, and
-DAgger with rescues and a taller $22\times24$ view. (a) Mean progress of the agent playing alone
-on the seven training levels (solid) and the seven held-out levels (dashed); gray lines show
-the bunny-hop baseline. (b) Number of teacher labels collected. (c) Fraction of decisions in which
-the agent's choice agrees with the teacher's.}
+\caption{Training over DAgger rounds for plain DAgger, DAgger with rescues, and DAgger with
+rescues and a taller $22\times24$ view. Lines show the mean over five random reservoirs (seeds
+0--4), bands $\pm$ one standard deviation. (a) Mean progress of the agent playing alone on the
+seven training levels (solid) and the seven held-out levels (dashed); gray lines show the
+bunny-hop baseline, the dotted line the readout fitted only on the teacher's demonstrations
+(round 0, $16\times20$ view). (b) Number of teacher labels collected. (c) Fraction of decisions in
+which the agent's choice agrees with the teacher's.}
 \label{fig:training}
 \end{figure*}
 
@@ -237,43 +242,51 @@ In round 0 the teacher plays all seven training levels and labels every fourth s
 the goal on four of them and averages 0.79 progress. Its labels are dominated by
 ``run right'' (59\%) and ``run right and jump'' (23\%); the remaining actions are needed in
 rare but critical moments. The readout fitted to these 1526 labels already plays, but only
-reaches 0.16 of the training levels on average, dying early at the first hazard that was handled
-differently by the teacher [Fig.~\ref{fig:training}(a)].
+reaches $0.18\pm0.03$ of the training levels (mean and standard deviation over five reservoirs),
+dying early at the first hazard that was handled differently by the teacher
+[Fig.~\ref{fig:training}(a), dotted line].
 
 In the following rounds the agent drives, with the teacher's action executed at a decision with
-probability $\beta_k=0.5^k$. Because the agent dies early, plain DAgger adds only about 500 labels
-per round, almost all from the first tenth of each level [Fig.~\ref{fig:training}(b), blue]. With
+probability $\beta_k=0.5^k$. Because the agent dies early, plain DAgger adds only about 530 labels
+per round, almost all from the first tenth of each level [Fig.~\ref{fig:training}(b), blue], and
+its training progress levels off at $0.28\pm0.02$ (mean over the last three rounds). With
 rescues, a death in a labelled episode rewinds both the emulator and the reservoir by two seconds
 and lets the teacher drive past the danger before handing control back. One round then covers
-most of each level and adds about 2000 labels, and training progress rises from 0.28 to 0.40 within
-six rounds (orange). The agreement with the teacher grows only slightly
-[Fig.~\ref{fig:training}(c)]; it stays between 0.33 and 0.47 after round 0, so the readout reproduces the teacher's preferences only coarsely,
-partly because the teacher often rates several actions equally and breaks the tie arbitrarily.
+most of each level and adds about 2030 labels, three times more data after eight rounds
+(orange). The agent improves only slightly, to $0.29\pm0.03$ over the last three rounds and
+$0.33\pm0.04$ in the best round. The agreement with the teacher stays between 0.37 and 0.51 in
+all variants [Fig.~\ref{fig:training}(c)], so the readout reproduces the teacher's preferences
+only coarsely, partly because the teacher often rates several actions equally and breaks the tie
+arbitrarily.
 
 A taller and wider view ($22\times24$ tiles, 12 rows above Mario's feet, 2644 inputs) gives the
-best agent, with 0.48 training progress in round 6 and a mean of 0.44 over the last three rounds
+best variant, with $0.32\pm0.07$ over the last three rounds and $0.38\pm0.06$ in the best round
 (green). In a high jump Mario rises out of the 16-row view and the reservoir loses sight of the
-ground it has to land on; the taller view removes this blind spot. On the held-out levels all
-three variants stay at 0.08--0.13 in every round.
+ground it has to land on; the taller view removes this blind spot. The spread between random
+reservoirs is large: with the same data protocol, the best round ranges from 0.32 to 0.48. On the
+held-out levels all three variants stay at 0.09--0.12 in every round.
 
 \subsection{Playing the levels}
 
 \begin{table}[b]
 \caption{Mean progress (fraction of the level) on the seven training and seven held-out levels,
-and levels finished. Students: best DAgger round by training progress (the held-out levels are
-never used for selection). The emulator and reservoir are deterministic, so each number is a
-single exactly reproducible episode per level.}
+and Yoshi's Island~2 (YI2) finished. Students: mean $\pm$ standard deviation over five random
+reservoirs of the best DAgger round by training progress (seed 0 in parentheses). Selecting the
+round on the training levels is optimistic; the means over the last three rounds are 0.28, 0.29
+and 0.32. The held-out levels are never used for selection. Emulator and reservoir are
+deterministic, so every episode is exactly reproducible.}
 \label{tab:results}
 \begin{ruledtabular}
 \begin{tabular}{lccc}
-agent & training & held-out & finished \\
+agent & training & held-out & YI2 \\
 \colrule
-hold right + run           & 0.09 & 0.08 & none \\
-bunny-hop                  & 0.35 & 0.12 & YI2 \\
-DAgger (3 rounds)          & 0.28 & 0.09 & YI2 \\
-DAgger + rescues           & 0.40 & 0.09 & YI2 \\
-DAgger + rescues, $22\times24$ & \textbf{0.48} & 0.09 & YI2 \\
-look-ahead teacher         & 0.79 & 0.56 & 4 + VD5 \\
+hold right                 & 0.09 & 0.08 & no \\
+bunny-hop                  & 0.35 & 0.12 & yes \\
+round 0 (teacher data)     & $0.18\pm0.03$ & $0.09\pm0.01$ & 0/5 \\
+DAgger                     & $0.30\pm0.02$ (0.29) & $0.10\pm0.01$ & 4/5 \\
++ rescues                  & $0.33\pm0.04$ (0.40) & $0.11\pm0.02$ & 5/5 \\
++ rescues, $22\times24$     & $\mathbf{0.38\pm0.06}$ (0.48) & $0.10\pm0.01$ & 5/5 \\
+teacher                    & 0.79 & 0.56 & yes \\
 \end{tabular}
 \end{ruledtabular}
 \end{table}
@@ -281,8 +294,10 @@ look-ahead teacher         & 0.79 & 0.56 & 4 + VD5 \\
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_levels.pdf}
-\caption{Progress per level for the three students, the bunny-hop baseline (gray) and the
-look-ahead teacher playing alone (black ticks). Progress is capped at 1; on VD3 and CI2 the
+\caption{Progress per level for the three students with reservoir seed 0 (for plain DAgger
+round 2, the agent of the video; for the rescue variants the best round, which is also the best of
+the five reservoirs), the bunny-hop baseline (gray) and the look-ahead teacher playing alone
+(black ticks). Progress is capped at 1; on VD3 and CI2 the
 teacher passes the estimated end of the level without reaching the goal. Yoshi's Island 2 (YI2) is finished by all
 students and by bunny-hopping. Level abbreviations: YI Yoshi's Island, DP Donut Plains,
 FI Forest of Illusion, VD Vanilla Dome, CI Chocolate Island, BR Bridges.}
@@ -295,11 +310,14 @@ running right while pressing jump for 12 of every 14 steps, is a much stronger b
 might expect (0.35): a jump starts only on a fresh button press in SMW, and constant hopping clears
 most early obstacles, including all of Yoshi's Island 2. Any useful agent has to beat this floor.
 
-The best student does so clearly on the training levels (0.48 vs 0.35) and on five of the seven
-levels individually; for example it gets to 0.60 of Donut Plains 1 (bunny-hop: 0.28) and to 0.61
-of Yoshi's Island 4 (0.28), where it has to wait for and time jumps over moving obstacles.
-It is worse than bunny-hopping only on Yoshi's Island 1 (0.43 vs 0.62). On the held-out levels all students stay at 0.09, below bunny-hopping (0.12): the
-readout has learned these levels, not yet the game. The held-out levels are harder, but not
+On average over reservoirs, the best variant is on par with this floor (0.38 vs 0.35); three of
+its five reservoirs are above it and plain DAgger stays below it with all five. The best
+reservoir (Fig.~\ref{fig:levels}) is clearly above it (0.48) and beats bunny-hopping on five of the
+seven levels; for example it gets to 0.60 of Donut Plains 1 (bunny-hop: 0.28) and to 0.61 of
+Yoshi's Island 4 (0.28), where it has to wait for and time jumps over moving obstacles. It is
+worse only on Yoshi's Island 1 (0.43 vs 0.62). Every reservoir trained with rescues finishes
+Yoshi's Island 2. On the held-out levels all students stay at about 0.10, below bunny-hopping
+(0.12): the readout has learned these levels, not yet the game. The held-out levels are harder, but not
 out of reach: the teacher, which plans every decision anew, reaches 0.56 on them and finishes
 Vanilla Dome 5.
 
@@ -375,17 +393,22 @@ remembering an enemy that has left the view, are beyond it.
 
 We have shown that a frozen echo state network with a linear readout, fitted in closed form,
 can play a real video game from a compact symbolic input: it finishes a complete level of Super
-Mario World and clearly outperforms constant-action baselines on the levels it was trained on.
+Mario World with every random reservoir we tried, and its best variant is on par with a strong
+constant-action baseline on the levels it was trained on, above it with the better reservoirs.
 All of this is achieved with $24{,}008$ trained parameters, no reward signal and no
 backpropagation. Fitting the readout takes seconds; training time is dominated by the teacher's
 look-ahead in the emulator.
 
-Three results stand out. First, the data that imitation learning sees matters more than the
-readout. Plain DAgger stalls because a student that dies early produces labels only from the
-start of each level; rewinding after deaths multiplies the useful data and the performance.
+Four results stand out. First, more data alone helps little. Plain DAgger produces labels only
+from the start of each level because the student dies early; rewinding after deaths triples the
+data, but the agent improves only from 0.28 to 0.29 (last three rounds). Once the whole level is
+labelled, the readout, the input and the teacher limit the agent, not the amount of data.
 Second, the input window matters: a view that is too small hides the landing point of high
-jumps, and enlarging it improved the agent more than any change to the reservoir we tried.
-Third, the student does not generalise to unseen levels. Seven training levels are very few by the
+jumps, and enlarging it gave the largest gain we found. Third, the random reservoir matters as much
+as the training variant: with identical data protocols, the best round varies from 0.32 to 0.48
+between five reservoirs, and our first run happened to be the best of the five. Results of reservoir
+agents should therefore be reported over several random reservoirs. Fourth, the student does not
+generalise to unseen levels. Seven training levels are very few by the
 standards of generalisation studies in RL, where agents need hundreds to thousands of levels to
 transfer~\cite{cobbe2019quantifying,cobbe2020procgen,kirk2023survey}. In addition, the
 teacher's labels depend on the limits of its fixed one-second macros: it cannot plan around moving
@@ -513,8 +536,9 @@ where $\Delta x_{\max}$ is the new progress in pixels and the indicators mark de
 power-up and reaching the goal during the rollout. A rollout that ends falling below its start
 height with no ground in view under Mario is counted as a death, because the pit is often deeper
 than the look-ahead. Ties are broken in the order of the list above. A decision costs about
-1600 emulated frames (1848 when no rollout ends early), and the teacher plays at about two game
-steps per second on one CPU core.
+1600 emulated frames (1848 when no rollout ends early); with the stock emulator the teacher plays
+about two game steps per second on one CPU core [see Sec.~\ref{sec:methods:impl} for the
+speed-ups].
 
 \subsection{Readout and training targets}
 \label{sec:methods:readout}
@@ -555,8 +579,22 @@ state and the reservoir state are stored every decision; when Mario dies, both a
 the snapshot closest to two seconds (60 steps) earlier, the teacher controls the next 80 steps, and
 the student then continues. Up to eight rescues are allowed per episode. After each round the
 readout is refitted [Eq.~\eqref{eq:ridge}], and the agent is evaluated alone on all training and
-held-out levels. We report the round with the best training progress. Eight rounds with seven
-parallel emulators take 1.3--1.5~h on a desktop CPU, almost all of it spent in the teacher.
+held-out levels. We report the round with the best training progress. Each variant is trained
+with five reservoirs (seeds 0--4); everything else, including the random choices between teacher
+and student, is the same for all of them.
+
+\subsection{Implementation}
+\label{sec:methods:impl}
+
+Almost all of the compute is emulation in the teacher's look-ahead. We use a modified build of
+stable-retro's snes9x core that skips drawing the picture and synthesizing audio for frames that
+nobody observes (the sound CPU keeps running), compiled with link-time and profile-guided
+optimization; it is 2.7 times faster per frame than the stock core and leaves the game's RAM
+identical. Continuations with a common beginning are simulated once, and the six first actions
+of a decision are scored in parallel by a pool of emulator processes shared by all levels. A
+reservoir step is a sparse matrix-vector product of about 0.1~ms. None of this changes any
+result: training gives bit-identical readouts with and without it. Eight DAgger rounds then take
+10--20~min on a 16-thread desktop CPU, against 1.3--1.5~h before.
 
 \subsection{Baselines}
 

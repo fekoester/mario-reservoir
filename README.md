@@ -20,7 +20,7 @@ also has the later `rescue` run on the same level.
 
 | agent | idea | best result |
 |---|---|---|
-| [`reservoir_v1`](agents/reservoir_v1/README.md) | frozen ESN on a RAM tile grid + ridge readout, DAgger from a save-state planner | finishes Yoshi's Island 2; 0.48 mean progress on 7 trained levels (bunny-hop 0.35), 0.09 on unseen levels |
+| [`reservoir_v1`](agents/reservoir_v1/README.md) | frozen ESN on a RAM tile grid + ridge readout, DAgger from a save-state planner | finishes Yoshi's Island 2 (every reservoir with rescues); 0.38 ± 0.06 mean progress on 7 trained levels over 5 reservoirs, best 0.48 (bunny-hop 0.35); ~0.10 on unseen levels |
 
 **Paper:** [paper/main.pdf](paper/main.pdf), *Reservoir computing plays Super Mario World: a frozen
 echo state network trained by imitating a save-state planner* (LaTeX source and the scripts that

@@ -50,16 +50,29 @@ early and each round only adds labels from the first tenth of every level.
 
 7 training levels (Yoshi's Island 1, 2, 4, Donut Plains 1, 4, 5, Forest of Illusion 1) and
 7 held-out levels (Forest 3, 5, Vanilla Dome 3, 5, Chocolate Island 2, Bridges 2, Yoshi's Island 3).
-`readout.npy` is the round with the best training progress; `train.log` is the original log.
+`readout.npy` is the round with the best training progress; `train.log` is the training log.
+`focus`, `rescue` and `rescue_tall` are the original runs of 2026-11-20 (reservoir seed 0);
+`focus8` is plain DAgger rerun for 8 rounds (its rounds 0-2 are identical to `focus`), and
+`seeds/` holds the same three variants with reservoir seeds 1-4 (`paper/scripts/seeds.sh`).
 
-| run | what | rounds | labels | trained levels | held-out levels | finished |
+| run (seed 0) | what | rounds | labels | trained levels | held-out levels | finished |
 |---|---|---:|---:|---:|---:|---|
-| `focus` | plain DAgger | 3 | 2.6k | 0.275 | 0.090 | Yoshi's Island 2 |
+| `focus` | plain DAgger (the video agent) | 3 | 2.6k | 0.275 | 0.090 | Yoshi's Island 2 |
+| `focus8` | plain DAgger | 8 | 5.1k | 0.288 | 0.098 | Yoshi's Island 2 |
 | `rescue` | DAgger + rescues | 8 | 16k | 0.400 | 0.085 | Yoshi's Island 2 |
 | `rescue_tall` | DAgger + rescues, 22 × 24 view | 8 | 16k | **0.481** | 0.093 | Yoshi's Island 2 |
 | bunny-hop | constant run + jump | – | – | 0.35 | 0.12 | Yoshi's Island 2 |
 | hold right + run | constant | – | – | 0.09 | 0.08 | none |
-| teacher | look-ahead planner | – | – | ~0.80 | – | 4 of 7 trained |
+| teacher | look-ahead planner | – | – | 0.79 | 0.56 | 4 trained + Vanilla Dome 5 |
+
+Over five random reservoirs (seeds 0-4, best round; `python paper/scripts/seed_stats.py`):
+
+| variant | trained levels | mean of last 3 rounds | held-out | finishes YI2 |
+|---|---:|---:|---:|---:|
+| teacher data only (round 0) | 0.18 ± 0.03 | – | 0.09 | 0/5 |
+| plain DAgger | 0.30 ± 0.02 | 0.28 ± 0.02 | 0.10 ± 0.01 | 4/5 |
+| DAgger + rescues | 0.33 ± 0.04 | 0.29 ± 0.03 | 0.11 ± 0.02 | 5/5 |
+| DAgger + rescues, 22 × 24 | 0.38 ± 0.06 | 0.32 ± 0.07 | 0.10 ± 0.01 | 5/5 |
 
 Numbers are mean progress (fraction of the level). Per level, `rescue_tall`: Yoshi's Island 1 0.43,
 Yoshi's Island 2 finished, Donut Plains 1 0.60, Forest 1 0.30, Donut Plains 5 0.31,
@@ -67,10 +80,14 @@ Yoshi's Island 4 0.61, Donut Plains 4 0.17.
 
 What this says:
 - The reservoir plays the real game from RAM tiles with only a linear readout trained. It runs,
-  times jumps over gaps and enemies, and finishes Yoshi's Island 2.
-- With the taller view it beats bunny-hopping on the levels it was trained on (0.48 vs 0.35).
-  In a high jump Mario leaves the 16-row window and the reservoir loses sight of where it lands.
-- It does not transfer: on unseen levels it stays at ~0.09, below bunny-hopping. It learns these
+  times jumps over gaps and enemies, and finishes Yoshi's Island 2 with every reservoir trained
+  with rescues.
+- On the training levels the best variant (rescues + taller view) is on par with bunny-hopping on
+  average (0.38 vs 0.35) and above it with the better reservoirs; seed 0 (0.48) was the best of
+  five. The spread between random reservoirs is as large as the differences between variants.
+- Rescues triple the labels but improve the agent only slightly; the taller view helps more (in a
+  high jump Mario leaves the 16-row window and the reservoir loses sight of where it lands).
+- It does not transfer: on unseen levels it stays at ~0.10, below bunny-hopping. It learns these
   levels, not yet the game. (Later EchoMario work traced this to too few levels and noisy teacher
   labels.)
 - The teacher is the other limit: its 1-second look-ahead fails on moving platforms and walls of
