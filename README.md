@@ -14,15 +14,14 @@ The first agent, [`agents/reservoir_v1`](agents/reservoir_v1/README.md), is a 30
 state network with a linear readout fitted by ridge regression to the labels of a look-ahead
 teacher. It finishes **Yoshi's Island 2** on its own, without reward and without backpropagation.
 
-<p align="center">
-  <img src="docs/media/reservoir_v1_YoshiIsland2.gif" width="256" alt="The reservoir agent finishing Yoshi's Island 2">
-</p>
+https://github.com/user-attachments/assets/e27a4f4f-7a28-453b-abd4-33731f31c3c4
 
-**▶ [Full video (1280×720, 35 s)](https://github.com/fekoester/mario-reservoir/releases/download/v0.1.0/reservoir_v1_YoshiIsland2.mp4)**
-of the run above: the game next to the tile grid the reservoir reads, all 3000 neurons, a trace of
-the key neurons and the readout's score for each button combination. This is the first student
-(the `focus` run, 3 DAgger rounds). The [release page](https://github.com/fekoester/mario-reservoir/releases/tag/v0.1.0)
-also has the later `rescue` run on the same level.
+The reservoir agent finishing Yoshi's Island 2: the game next to the tile grid the reservoir reads,
+all 3000 neurons, a trace of the key neurons and the readout's score for each button combination
+(1280×720, 37 s; [download](https://github.com/fekoester/mario-reservoir/releases/download/v0.1.0/reservoir_v1_YoshiIsland2.mp4)).
+This is the first student (the `focus` run, 3 DAgger rounds). The
+[release page](https://github.com/fekoester/mario-reservoir/releases/tag/v0.1.0) also has the later
+`rescue` run on the same level.
 
 | agent | idea | best result |
 |---|---|---|
