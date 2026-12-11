@@ -25,6 +25,7 @@ import numpy as np
 
 from mario_reservoir.readout import FeatureMap
 from mario_reservoir.smw.env import ACTION_NAMES, SMWEnv, grid_kwargs
+from mario_reservoir.smw.rollouts import RolloutPool
 from mario_reservoir.smw.teacher import SMWPlanner
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,6 +37,7 @@ LEVELS = TRAIN + TEST
 MAX_STEPS = 2400
 HOLD = 4  # decisions every 4 steps, held in between (teacher and student)
 RUN, RUN_JUMP = ACTION_NAMES.index('right_run'), ACTION_NAMES.index('right_run_jump')
+ROLLOUTS: RolloutPool | None = None  # teacher look-ahead processes, created before the workers fork
 
 
 def _result(env: SMWEnv, info: dict, step: int) -> dict:
@@ -59,10 +61,11 @@ def baseline(args: tuple) -> tuple:
     return level, policy, out
 
 
-def teacher(level: str) -> tuple:
+def teacher(args: tuple) -> tuple:
+    index, level = args
     env = SMWEnv(level, max_steps=MAX_STEPS)
     env.reset()
-    planner = SMWPlanner()
+    planner = SMWPlanner(rollouts=ROLLOUTS.client(index) if ROLLOUTS is not None else None)
     step, action, t0, xs = 0, 0, time.perf_counter(), []
     while True:
         if step % HOLD == 0:
@@ -74,7 +77,6 @@ def teacher(level: str) -> tuple:
             break
     out = _result(env, info, step)
     out['seconds'] = round(time.perf_counter() - t0, 1)
-    out['emulated_frames'] = int(planner.rollout_steps * 2 + step * 2)
     out['x'] = xs
     env.close()
     return level, out
@@ -130,6 +132,9 @@ def main() -> None:
     args = p.parse_args()
     DATA.mkdir(parents=True, exist_ok=True)
     (DATA / 'episodes').mkdir(exist_ok=True)
+    global ROLLOUTS
+    if args.what == 'teacher':
+        ROLLOUTS = RolloutPool(os.cpu_count(), clients=len(LEVELS))
     pool = mp.get_context('fork').Pool(args.workers, maxtasksperchild=1)
     try:
         if args.what == 'baselines':
@@ -138,7 +143,7 @@ def main() -> None:
             for lv, pol, r in res:
                 out.setdefault(pol, {})[lv] = r
         elif args.what == 'teacher':
-            out = dict(pool.map(teacher, LEVELS, chunksize=1))
+            out = dict(pool.map(teacher, list(enumerate(LEVELS)), chunksize=1))
         else:
             res = pool.map(record, [(run, lv) for run in ('focus', 'rescue', 'rescue_tall') for lv in LEVELS],
                            chunksize=1)
@@ -148,6 +153,8 @@ def main() -> None:
     finally:
         pool.terminate()
         pool.join()
+        if ROLLOUTS is not None:
+            ROLLOUTS.close()
     (DATA / f'{args.what}.json').write_text(json.dumps(out, indent=1))
     print(json.dumps({k: (v if args.what != 'teacher' else {kk: vv for kk, vv in v.items() if kk != 'x'})
                       for k, v in out.items()}, indent=1)[:4000])

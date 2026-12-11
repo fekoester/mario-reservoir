@@ -95,7 +95,7 @@ def main() -> None:
     trained_on = set(res['args']['train_levels'].split(',')) if res else set()
     hold = int(res['args'].get('plan_every', 4)) if res else 4
 
-    env = SMWEnv(args.level, max_steps=args.max_steps, **grid_kwargs(config))
+    env = SMWEnv(args.level, max_steps=args.max_steps, render_mode='rgb_array', **grid_kwargs(config))
     obs, info = env.reset()
     fm = FeatureMap(config, env.obs_dim, mode)
     fm.reset()

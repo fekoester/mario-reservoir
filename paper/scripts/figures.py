@@ -135,23 +135,53 @@ def fig_video() -> None:
         video_frame(n, FIG / name)
 
 
+def seed_runs(run: str) -> list[dict]:
+    """Results of one DAgger variant for every reservoir seed: seed 0 is the saved run, seeds 1-4 in weights/seeds."""
+    first = {'focus': 'focus8'}.get(run, run)
+    out = [results(first)] if (WEIGHTS / first / 'results.json').exists() else [results(run)]
+    name = {'focus': 'dagger'}.get(run, run)
+    for d in sorted((WEIGHTS / 'seeds').glob(f'{name}_s*')):
+        if (d / 'results.json').exists() and len(json.loads((d / 'results.json').read_text())['iterations']) == 8:
+            out.append(json.loads((d / 'results.json').read_text()))
+    return out
+
+
 def fig_training() -> None:
     hop = json.loads((DATA / 'baselines.json').read_text())['hop']
     hop_tr = np.mean([hop[lv]['progress'] for lv in TRAIN])
     hop_te = np.mean([hop[lv]['progress'] for lv in TEST])
-    fig, axes = plt.subplots(1, 3, figsize=(COL2, 2.0), gridspec_kw={'wspace': 0.38})
+    bc = results('rescue')['iterations'][0]['train']['progress']  # round 0: teacher demonstrations only
+    fig, axes = plt.subplots(1, 3, figsize=(COL2, 2.05), gridspec_kw={'wspace': 0.38})
+    n_seeds = {}
     for run in RUNS:
-        its = results(run)['iterations']
-        k = [it['iteration'] for it in its]
+        runs = seed_runs(run)
+        n_seeds[run] = len(runs)
+        L = min(len(r['iterations']) for r in runs)
+        k = np.arange(L)
         col = COLOR[run]
-        axes[0].plot(k, [it['train']['progress'] for it in its], '-o', color=col, lw=1.5, ms=3.5, label=LABEL[run])
-        axes[0].plot(k, [it['test']['progress'] for it in its], '--o', color=col, lw=1.0, ms=2.5, mfc='white')
-        axes[1].plot(k, [it['samples'] / 1000 for it in its], '-o', color=col, lw=1.5, ms=3.5)
-        axes[2].plot(k[1:], [it['agreement'] for it in its][1:], '-o', color=col, lw=1.5, ms=3.5)
+        series = {
+            (0, 'train'): [[it['train']['progress'] for it in r['iterations'][:L]] for r in runs],
+            (0, 'test'): [[it['test']['progress'] for it in r['iterations'][:L]] for r in runs],
+            (1, 'samples'): [[it['samples'] / 1000 for it in r['iterations'][:L]] for r in runs],
+            (2, 'agreement'): [[it['agreement'] for it in r['iterations'][:L]] for r in runs],
+        }
+        for (ai, key), vals in series.items():
+            v = np.array(vals)
+            kk, v = (k[1:], v[:, 1:]) if key == 'agreement' else (k, v)
+            mean, sd = v.mean(0), v.std(0)
+            ax = axes[ai]
+            dashed = key == 'test'
+            if len(v) > 1:
+                ax.fill_between(kk, mean - sd, mean + sd, color=col, alpha=0.12 if dashed else 0.2, lw=0)
+            label = LABEL[run] if key == 'train' else None
+            ax.plot(kk, mean, '--o' if dashed else '-o', color=col, lw=1.0 if dashed else 1.5,
+                    ms=2.5 if dashed else 3.2, mfc='white' if dashed else col, label=label)
     ax = axes[0]
     ax.axhline(hop_tr, color=HOP, lw=1.0)
     ax.axhline(hop_te, color=HOP, lw=1.0, ls='--')
+    ax.axhline(bc, color=INK2, lw=0.9, ls=':')
     ax.text(0.1, hop_tr + 0.01, 'bunny-hop', color=INK2, fontsize=6.5, ha='left', va='bottom')
+    ax.text(7.2, bc + 0.008, f'teacher data only ({bc:.2f})', color=INK2, fontsize=6.5, ha='right', va='bottom')
     ax.text(0.1, 0.135, 'held-out levels (dashed)', color=INK2, fontsize=6.5, ha='left', va='bottom')
     ax.set_ylim(0, 0.55)
     ax.set_ylabel('mean progress (fraction of level)')
@@ -168,7 +198,7 @@ def fig_training() -> None:
         panel(ax, 'abc'[i])
     fig.savefig(FIG / 'fig_training.pdf')
     plt.close(fig)
-
+    print('seeds per variant:', n_seeds)
 
 def fig_levels() -> None:
     rec = json.loads((DATA / 'record.json').read_text())

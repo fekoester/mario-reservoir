@@ -11,6 +11,10 @@ followed by four scalars (horizontal and vertical speed, on ground, powered up).
 
 One env step is FRAME_SKIP emulator frames with the same buttons held (30 decisions per second).
 
+Speed: if the patched snes9x core from scripts/build_snes_core.sh is installed, the emulator skips
+drawing the picture unless the env was created with render_mode='rgb_array' (videos). Emulation is
+then ~1.6x faster; RAM, save-states and therefore every result are identical.
+
 This is observation version 1, the one the first reservoir agent was trained on. Keep it
 unchanged so the saved readouts keep working; a later agent with a richer view should get its own
 env module.
@@ -18,6 +22,9 @@ env module.
 
 from __future__ import annotations
 
+import ctypes
+import os
+import sys
 from dataclasses import dataclass, field
 
 import gymnasium as gym
@@ -25,6 +32,12 @@ import numpy as np
 from gymnasium import spaces
 
 GAME = 'SuperMarioWorld-Snes-v0'
+# Optional faster core (scripts/build_snes_core.sh). stable-retro fixes its core directory on import,
+# so this must run before stable_retro is imported; an empty MARIO_RESERVOIR_SNES_CORE disables it.
+FAST_CORE_DIR = os.environ.get('MARIO_RESERVOIR_SNES_CORE', os.path.expanduser('~/.cache/mario-reservoir/snes_core'))
+if (os.environ.get('MARIO_RESERVOIR_SNES_CORE') != '' and 'stable_retro' not in sys.modules
+        and os.path.exists(os.path.join(FAST_CORE_DIR, 'snes9x_libretro.so'))):
+    os.environ.setdefault('RETRO_CORE_PATH', FAST_CORE_DIR)
 WRAM_OFFSET = 10240  # stable-retro concatenates the 0x000000 (8 KB) and 0x700000 (2 KB) blocks before WRAM
 FRAME_SKIP = 2
 
@@ -83,7 +96,7 @@ class SMWEnv(gym.Env):
     metadata = {'render_modes': ['rgb_array'], 'render_fps': 30}
 
     def __init__(self, level: str = 'YoshiIsland2', max_steps: int = 3000, stagnation_steps: int = 300,
-                 render_mode: str | None = 'rgb_array', rows: int = ROWS, cols: int = COLS,
+                 render_mode: str | None = None, rows: int = ROWS, cols: int = COLS,
                  rows_above: int = ROWS_ABOVE, cols_behind: int = COLS_BEHIND):
         import stable_retro as retro
 
@@ -94,8 +107,16 @@ class SMWEnv(gym.Env):
         self.rows, self.cols, self.rows_above, self.cols_behind = int(rows), int(cols), int(rows_above), int(cols_behind)
         self.screen_shape = (self.rows, self.cols, len(CHANNEL_NAMES))
         self.obs_dim = self.rows * self.cols * len(CHANNEL_NAMES) + N_SCALARS
+        # The patched core exports echomario_set_av(render, audio); the stock core does not. The switch is a
+        # global of the loaded core and stable-retro needs a drawn frame when it creates the env.
+        core = ctypes.CDLL(os.path.join(retro.core_path(), 'snes9x_libretro.so'))
+        self._set_av = getattr(core, 'echomario_set_av', None)
+        if self._set_av is not None:
+            self._set_av(1, 1)
+        self.rendering = True
         self.retro = retro.make(GAME, state=level, render_mode=None, inttype=retro.data.Integrations.ALL)
         self.em = self.retro.unwrapped.em
+        self._w = None  # RAM read after the last emulated step (None: read again)
         buttons = self.retro.unwrapped.buttons
         self._masks = []
         for names in _ACTION_BUTTONS:
@@ -109,10 +130,14 @@ class SMWEnv(gym.Env):
         self.track = _Track()
         self.goal_x = 1
         self._frame = None
+        self.set_render(render_mode == 'rgb_array')
 
     # ----------------------------------------------------------------- RAM helpers
     def _wram(self) -> np.ndarray:
-        return self.retro.unwrapped.get_ram()[WRAM_OFFSET:]
+        """Work RAM. Read once per emulated step and cached (copying all of RAM is the main Python cost)."""
+        if self._w is None:
+            self._w = self.retro.unwrapped.get_ram()[WRAM_OFFSET:]
+        return self._w
 
     @staticmethod
     def _u16(w: np.ndarray, a: int) -> int:
@@ -189,6 +214,7 @@ class SMWEnv(gym.Env):
             self.retro.load_state(level, inttype=retro.data.Integrations.ALL)
             self.level = level
         self._frame, _ = self.retro.reset()
+        self._w = None
         w = self._wram()
         m = self.mario(w)
         self.goal_x = 256 * max(1, m['screens']) - 48
@@ -202,6 +228,7 @@ class SMWEnv(gym.Env):
         for _ in range(FRAME_SKIP):
             self.em.set_button_mask(mask, 0)
             self.em.step()
+        self._w = None
         self._close_message_box()
 
     def _close_message_box(self) -> None:
@@ -215,11 +242,13 @@ class SMWEnv(gym.Env):
             for mask in (press, press, idle, idle):
                 self.em.set_button_mask(mask, 0)
                 self.em.step()
+            self._w = None
             if not self._wram()[0x1426]:
                 break
         for _ in range(4):
             self.em.set_button_mask(idle, 0)
             self.em.step()
+        self._w = None
 
     def step(self, action: int):
         self.emulate(action)
@@ -260,10 +289,24 @@ class SMWEnv(gym.Env):
             'stagnated': t.since_progress >= self.stagnation_steps, 'level': self.level,
         }
 
+    @property
+    def fast_core(self) -> bool:
+        return self._set_av is not None
+
+    def set_render(self, on: bool) -> None:
+        """Draw the picture (and mix audio) or not. Game logic and RAM are identical either way; not drawing
+        is ~1.6x faster. A no-op with the stock core, which always draws."""
+        if self._set_av is not None and bool(on) != self.rendering:
+            self._set_av(int(bool(on)), int(bool(on)))
+        self.rendering = bool(on) or self._set_av is None
+
     def render(self):
+        if not self.rendering:
+            raise RuntimeError("the emulator is not drawing: create SMWEnv(..., render_mode='rgb_array')")
         return self.retro.unwrapped.em.get_screen()
 
     def close(self):
+        self.set_render(True)  # the switch is global to the core and outlives this env
         # stable-retro allows one emulator per process; drop our reference so it is really freed
         self.em = None
         self.retro.close()
@@ -275,6 +318,7 @@ class SMWEnv(gym.Env):
 
     def set_sim_state(self, s: tuple) -> None:
         self.em.set_state(s[0])
+        self._w = None
         t = s[1]
         self.track = _Track(t.max_x, t.steps, t.since_progress, t.coins, t.stomps, t.hurt)
         self._power = s[2]

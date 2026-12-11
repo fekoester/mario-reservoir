@@ -10,6 +10,11 @@ and DAgger rounds let the student drive while the teacher keeps labelling.
 (see reproduce.sh for the exact commands of the saved runs). Writes readout_iter<k>.npy for every
 DAgger round, readout.npy for the round with the best training progress, and results.json.
 
+Speed: the levels of a round are played in parallel (--workers, default: one per level), and the
+teacher's look-ahead runs in a shared pool of rollout processes (--rollout-procs, default: one per
+CPU thread), so all cores help whichever levels are still running. Results do not depend on either
+setting. Install the faster emulator core with scripts/build_snes_core.sh for another ~1.6x.
+
 Needs your own ROM imported once: python -m stable_retro.import <dir with the .sfc>.
 """
 
@@ -31,9 +36,11 @@ import numpy as np
 from mario_reservoir.readout import FeatureMap, RidgeAccumulator, q_targets
 from mario_reservoir.reservoir import smw_reservoir_config
 from mario_reservoir.smw.env import ACTION_NAMES, TEST_LEVELS, TRAIN_LEVELS, SMWEnv, grid_kwargs, smw_obs_dim
+from mario_reservoir.smw.rollouts import RolloutPool
 from mario_reservoir.smw.teacher import SMWPlanner, SMWPlannerConfig
 
 N_ACT = len(ACTION_NAMES)
+ROLLOUTS: RolloutPool | None = None  # set in main() before the episode workers are forked
 
 
 def play(args: tuple) -> dict:
@@ -41,13 +48,17 @@ def play(args: tuple) -> dict:
     label: whether the teacher labels the visited states."""
     level, config, mode, weights, beta, label, plan_every, q_clip, seed, max_steps = args[:10]
     rescue = args[10] if len(args) > 10 else 0  # max rewinds after a student death (labelled runs only)
+    client = args[11] if len(args) > 11 else None  # index into the shared rollout pool
     rewind = 60  # steps (2 s) to rewind before the death; the teacher then drives for rewind + 20
     rng = np.random.default_rng(seed)
     env = SMWEnv(level, max_steps=max_steps, **grid_kwargs(config))
     obs, info = env.reset()
     fm = FeatureMap(config, env.obs_dim, mode)
     fm.reset()
-    planner = SMWPlanner(SMWPlannerConfig()) if (label or beta > 0) else None
+    planner = None
+    if label or beta > 0:
+        rollouts = ROLLOUTS.client(client) if (ROLLOUTS is not None and client is not None) else None
+        planner = SMWPlanner(SMWPlannerConfig(), rollouts=rollouts)
     feats, targets, labels = [], [], []
     action, step, use_teacher, agree, n_lab, student_a, teacher_a = 0, 0, True, 0, 0, 0, None
     snaps, rescues, forced_until, furthest = deque(maxlen=rewind // plan_every + 2), 0, -1, 0.0
@@ -133,7 +144,9 @@ def main() -> None:
     p.add_argument('--train-levels', default=','.join(TRAIN_LEVELS))
     p.add_argument('--test-levels', default=','.join(TEST_LEVELS))
     p.add_argument('--max-steps', type=int, default=2400)
-    p.add_argument('--workers', type=int, default=3)
+    p.add_argument('--workers', type=int, default=0, help='episodes played at once (default: one per level)')
+    p.add_argument('--rollout-procs', type=int, default=os.cpu_count() or 1,
+                   help='processes for the teacher look-ahead (0: in the episode process)')
     p.add_argument('--rescues', type=int, default=0, help='rewinds per DAgger episode after a student death')
     p.add_argument('--grid', default='', help="tile window 'rows,cols,rows_above,cols_behind' (default 16,20,10,4)")
     args = p.parse_args()
@@ -148,23 +161,27 @@ def main() -> None:
     acc = RidgeAccumulator(dim, N_ACT)
     alphas = [float(a) for a in args.alphas.split(',')]
     weights, history, best = None, [], None
-    pool = mp.get_context('fork').Pool(args.workers, maxtasksperchild=1)
+    global ROLLOUTS
+    if args.rollout_procs > 0:
+        ROLLOUTS = RolloutPool(args.rollout_procs, clients=len(train))
+    # one emulator per process: every episode gets a fresh worker (forked, so it shares the reservoir built above)
+    pool = mp.get_context('fork').Pool(args.workers or len(train), maxtasksperchild=1)
     start = time.perf_counter()
     for it in range(args.iters):
         beta = args.beta_decay ** it
         jobs = [(lv, config, args.mode, weights, beta, True, args.plan_every, args.q_clip, 1000 * it + i,
-                 args.max_steps, args.rescues) for i, lv in enumerate(train)]
+                 args.max_steps, args.rescues, i) for i, lv in enumerate(train)]
         collected = pool.map(play, jobs, chunksize=1)
         for ep in collected:
             if len(ep['labels']):
                 acc.add(ep.pop('feats'), ep.pop('labels'), ep.pop('targets'), critical_weight=args.critical_weight)
-        # pick alpha by closed-loop progress on the training levels (the test levels stay unseen)
-        cands = []
-        for alpha in alphas:
-            w = acc.solve(alpha)
-            ev = pool.map(play, [(lv, config, args.mode, w, 0.0, False, args.plan_every, args.q_clip, 0, args.max_steps)
-                                 for lv in train], chunksize=1)
-            cands.append((summarize(ev)['progress'], alpha, w, ev))
+        # pick alpha by closed-loop progress on the training levels (the test levels stay unseen);
+        # all alphas are played in one batch so no worker waits for the slowest level of another alpha
+        ws = [acc.solve(alpha) for alpha in alphas]
+        ev_all = pool.map(play, [(lv, config, args.mode, w, 0.0, False, args.plan_every, args.q_clip, 0,
+                                  args.max_steps) for w in ws for lv in train], chunksize=1)
+        cands = [(summarize(ev_all[k * len(train):(k + 1) * len(train)])['progress'], alpha, w,
+                  ev_all[k * len(train):(k + 1) * len(train)]) for k, (alpha, w) in enumerate(zip(alphas, ws))]
         prog, alpha, weights, ev_train = max(cands, key=lambda c: c[0])
         ev_test = pool.map(play, [(lv, config, args.mode, weights, 0.0, False, args.plan_every, args.q_clip, 0,
                                    args.max_steps) for lv in test], chunksize=1) if test else []
@@ -191,6 +208,8 @@ def main() -> None:
     # signal and join() then waits forever (everything is already saved at this point)
     pool.terminate()
     pool.join()
+    if ROLLOUTS is not None:
+        ROLLOUTS.close()
 
 
 if __name__ == '__main__':

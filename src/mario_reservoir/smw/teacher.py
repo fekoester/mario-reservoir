@@ -54,8 +54,11 @@ class SMWPlannerConfig:
 
 
 class SMWPlanner:
-    def __init__(self, cfg: SMWPlannerConfig | None = None):
+    def __init__(self, cfg: SMWPlannerConfig | None = None, rollouts=None):
+        """``rollouts``: optional client of a :class:`mario_reservoir.smw.rollouts.RolloutPool`, which scores
+        the first actions in parallel processes (same scores, less wall-clock time)."""
         self.cfg = cfg or SMWPlannerConfig()
+        self.rollouts = rollouts
         self.first = [A[n] for n in self.cfg.first_actions]
         self.conts = [_macro(n, self.cfg.horizon) for n in self.cfg.continuations]
         self.rank = {A[n]: i for i, n in enumerate(self.cfg.priority)}
@@ -102,28 +105,90 @@ class SMWPlanner:
             return env.track.max_x - start_x - self.cfg.death_penalty, True
         return float(env.track.max_x - start_x), False
 
+    # ------------------------------------------------------------------------------------- scoring
+    def _end_score(self, env: SMWEnv, start_x: int, start_y: int) -> float:
+        """Score of a continuation that played all its actions without ending (pit check included)."""
+        if self._doomed(env, start_y):
+            return env.track.max_x - start_x - self.cfg.death_penalty
+        return float(env.track.max_x - start_x)
+
+    def _explore(self, env: SMWEnv, items: list[tuple[int, tuple[int, ...]]], start_x: int, start_y: int,
+                 out: dict[int, float]) -> None:
+        """
+        Scores continuations that all start from the current emulator state, playing shared prefixes
+        only once (e.g. 'hop' and 'longjump' begin with the same 12 steps). Identical to playing every
+        continuation from the start, because the emulator is deterministic.
+        """
+        seqs = [r for _, r in items]
+        n = 0
+        while all(len(r) > n for r in seqs) and len({r[n] for r in seqs}) == 1:
+            n += 1
+        if n:
+            score, ended = self._run(env, list(seqs[0][:n]), start_x)
+            if ended:  # died, got hurt or reached the goal inside the shared part: same for all of them
+                for i, _ in items:
+                    out[i] = score
+                return
+            items = [(i, r[n:]) for i, r in items]
+        rest = []
+        for i, r in items:
+            if r:
+                rest.append((i, r))
+            else:
+                out[i] = self._end_score(env, start_x, start_y)
+        groups: dict[int, list] = {}
+        for i, r in rest:
+            groups.setdefault(r[0], []).append((i, r))
+        if not groups:
+            return
+        saved = env.get_sim_state() if len(groups) > 1 else None
+        for k, group in enumerate(groups.values()):
+            if k:
+                env.set_sim_state(saved)
+            self._explore(env, group, start_x, start_y, out)
+
+    def score_first(self, env: SMWEnv, root: tuple, a: int, start_x: int, start_y: int) -> float:
+        """Score of first action ``a`` from the saved state ``root`` (leaves the emulator anywhere)."""
+        env.set_sim_state(root)
+        s1, ended = self._run(env, [a] * self.cfg.first_hold, start_x)
+        if ended:
+            return s1
+        if self.cfg.settle_steps:  # settling changes the state at the end of a plan: no prefix sharing
+            mid = env.get_sim_state()
+            conts = []
+            for cont in self.conts:
+                env.set_sim_state(mid)
+                conts.append(self._run(env, cont, start_x, start_y)[0])
+        else:
+            scores: dict[int, float] = {}
+            self._explore(env, [(i, tuple(c)) for i, c in enumerate(self.conts)], start_x, start_y, scores)
+            conts = [scores[i] for i in range(len(self.conts))]
+        best = -np.inf
+        for s in conts:  # same rule as always: stop at the first continuation that reaches the goal
+            best = max(best, s)
+            if best >= self.cfg.goal_bonus:
+                break
+        return best
+
     def scores(self, env: SMWEnv) -> np.ndarray:
         """Score of every action in ACTION_NAMES (-inf for actions not tried)."""
         root = env.get_sim_state()
         start_x = env.track.max_x
         start_y = env.mario()['y']
         out = np.full(len(ACTION_NAMES), -np.inf, np.float64)
-        for a in self.first:
+        drawing = env.rendering
+        env.set_render(False)  # nobody looks at look-ahead frames
+        try:
+            if self.rollouts is not None:  # the first actions are scored in parallel by rollout processes
+                grid = (env.rows, env.cols, env.rows_above, env.cols_behind)
+                for a, s in zip(self.first, self.rollouts.score(root, self.first, start_x, start_y, grid)):
+                    out[a] = s
+            else:
+                for a in self.first:
+                    out[a] = self.score_first(env, root, a, start_x, start_y)
+        finally:
             env.set_sim_state(root)
-            s1, ended = self._run(env, [a] * self.cfg.first_hold, start_x)
-            if ended:
-                out[a] = s1
-                continue
-            mid = env.get_sim_state()
-            best = -np.inf
-            for cont in self.conts:
-                env.set_sim_state(mid)
-                s, _ = self._run(env, cont, start_x, start_y)
-                best = max(best, s)
-                if best >= self.cfg.goal_bonus:
-                    break
-            out[a] = best
-        env.set_sim_state(root)
+            env.set_render(drawing)
         return out
 
     def choose(self, scores: np.ndarray) -> int:

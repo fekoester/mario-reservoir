@@ -11,10 +11,17 @@ then the local W_in, then W_res, then per-neuron leaks), so readouts trained the
 
 from __future__ import annotations
 
+import copy
+import json
 from dataclasses import dataclass
 
 import numpy as np
 from scipy import sparse
+
+try:  # scipy's own C kernels behind ``csr_matrix @ dense``: called directly they skip building a sparse
+    from scipy.sparse import _sparsetools  # matrix object every step (same arithmetic, same results)
+except ImportError:  # pragma: no cover
+    _sparsetools = None
 
 # Use the sparse input product while the input has fewer non-zeros than this fraction of its
 # dimension (a one-hot tile observation is ~10 % non-zero).
@@ -64,6 +71,13 @@ class SparseESN:
         self.x = np.zeros((1, cfg.size), dtype=np.float32)
         self._W_res_csr = sparse.csr_matrix(self.W_res)
         self._W_in_T = np.ascontiguousarray(self.W_in.T)
+        self._fast = _sparsetools is not None and self._W_res_csr.indices.dtype == np.int32
+
+    def clone(self) -> SparseESN:
+        """A reservoir with the same (shared, read-only) weights and its own zero state."""
+        other = copy.copy(self)
+        other.x = np.zeros((1, self.cfg.size), dtype=np.float32)
+        return other
 
     # ----------------------------------------------------------------- construction
     @staticmethod
@@ -125,12 +139,27 @@ class SparseESN:
     # ----------------------------------------------------------------- running
     def _input_projection(self, u: np.ndarray) -> np.ndarray:
         """u @ W_in.T, skipping the zero entries of sparse (one-hot tile) observations."""
-        if np.count_nonzero(u) <= _SPARSE_INPUT_MAX_NONZERO_FRACTION * u.shape[1]:
+        idx = np.flatnonzero(u[0])
+        if len(idx) <= _SPARSE_INPUT_MAX_NONZERO_FRACTION * u.shape[1]:
+            if self._fast:  # one sparse row times W_in.T, exactly as scipy's csr @ dense computes it
+                y = np.zeros(self.cfg.size, dtype=np.float32)
+                _sparsetools.csr_matvecs(1, u.shape[1], self.cfg.size, np.array([0, len(idx)], np.int32),
+                                         idx.astype(np.int32), u[0, idx], self._W_in_T.ravel(), y)
+                return y[None, :]
             return np.asarray(sparse.csr_matrix(u) @ self._W_in_T, dtype=np.float32)
         return (u @ self._W_in_T).astype(np.float32)
 
+    def _recurrent(self, x: np.ndarray) -> np.ndarray:
+        """W_res x with the ~1 % dense recurrent matrix in CSR form."""
+        if self._fast:
+            m = self._W_res_csr
+            y = np.zeros(self.cfg.size, dtype=np.float32)
+            _sparsetools.csr_matvec(self.cfg.size, self.cfg.size, m.indptr, m.indices, m.data, x[0], y)
+            return y[None, :]
+        return np.asarray((self._W_res_csr @ x.T).T, dtype=np.float32)
+
     def _next_state(self, x: np.ndarray, u: np.ndarray) -> np.ndarray:
-        pre = np.asarray((self._W_res_csr @ x.T).T, dtype=np.float32) + self._input_projection(u)
+        pre = self._recurrent(x) + self._input_projection(u)
         return ((1.0 - self.leak) * x + self.leak * np.tanh(pre)).astype(np.float32)
 
     def reset(self) -> None:
@@ -160,8 +189,24 @@ def smw_reservoir_config(size: int = 3000, seed: int = 0, grid: dict | None = No
     }
 
 
+_BUILT: dict[str, SparseESN] = {}
+
+
 def make_reservoir(config: dict, input_dim: int) -> SparseESN:
-    """Builds the reservoir described by a run config (``results.json['config']``)."""
+    """
+    The reservoir described by a run config (``results.json['config']``). Building one takes ~0.2 s, so
+    each config is built once per process and later calls get a clone with shared weights; worker
+    processes forked after the first call share the weights with their parent.
+    """
+    key = json.dumps([config['reservoir'], config.get('env', {}).get('grid'), input_dim], sort_keys=True)
+    if key not in _BUILT:
+        if len(_BUILT) >= 4:
+            _BUILT.clear()
+        _BUILT[key] = _build_reservoir(config, input_dim)
+    return _BUILT[key].clone()
+
+
+def _build_reservoir(config: dict, input_dim: int) -> SparseESN:
     from mario_reservoir.smw.env import smw_screen_shape
 
     r = config['reservoir']

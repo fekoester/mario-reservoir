@@ -50,3 +50,25 @@ def test_ridge_recovers_linear_map():
     acc = RidgeAccumulator(10, 3)
     acc.add(X, np.argmax(Y, axis=1), Y)
     np.testing.assert_allclose(acc.solve(1e-8), W, atol=1e-3)
+
+
+def test_fast_sparse_path_is_bit_identical():
+    """The direct sparse kernels give exactly what scipy's csr_matrix @ dense gives."""
+    cfg = ESNConfig(input_dim=16 * 20 * 5 + 4, size=500, sparsity=0.02, seed=3, leak_rate_min=0.05,
+                    leak_rate_max=1.0, input_structure='local', screen_shape=(16, 20, 5))
+    a, b = SparseESN(cfg), SparseESN(cfg)
+    b._fast = False
+    rng = np.random.default_rng(2)
+    for _ in range(30):
+        u = (rng.random(cfg.input_dim) < 0.08).astype(np.float32)
+        assert np.array_equal(a.step(u), b.step(u))
+
+
+def test_make_reservoir_shares_weights_not_state():
+    from mario_reservoir.reservoir import make_reservoir
+
+    config = smw_reservoir_config(size=200, seed=5)
+    r1, r2 = make_reservoir(config, 1604), make_reservoir(config, 1604)
+    assert r1.W_in is r2.W_in and r1.x is not r2.x
+    r1.step(np.ones(1604, np.float32))
+    assert not r2.x.any()

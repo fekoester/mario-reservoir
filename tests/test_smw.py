@@ -1,7 +1,11 @@
 """Super Mario World env and teacher. Skipped unless stable-retro is installed and a ROM was imported."""
 
+import hashlib
+
 import numpy as np
 import pytest
+
+import mario_reservoir.smw.env  # noqa: F401  (before stable_retro, so the fast core is picked up if installed)
 
 retro = pytest.importorskip('stable_retro')
 
@@ -57,5 +61,48 @@ def test_planner_prefers_moving_right_at_start():
         a = SMWPlanner().act(env)
         assert ACTION_NAMES[a].startswith('right')
         assert env.mario()['x'] == x0  # planning leaves the live game untouched
+    finally:
+        env.close()
+
+
+def test_drawing_switch_keeps_ram():
+    """Skipping the picture (patched core) must not change the game: same RAM with and without drawing."""
+    from mario_reservoir.smw.env import SMWEnv
+
+    env = SMWEnv('DonutPlains1')
+    try:
+        if not env.fast_core:
+            pytest.skip('stock core: no drawing switch (scripts/build_snes_core.sh)')
+        env.reset()
+        root = env.get_sim_state()
+        digests = []
+        for draw in (True, False):
+            env.set_render(draw)
+            env.set_sim_state(root)
+            h = hashlib.md5()
+            for i in range(300):
+                env.emulate(5 if i % 14 < 12 else 2)
+                h.update(bytes(env._wram()))
+            digests.append(h.hexdigest())
+        assert digests[0] == digests[1]
+    finally:
+        env.close()
+
+
+def test_parallel_teacher_matches_sequential():
+    from mario_reservoir.smw.env import SMWEnv
+    from mario_reservoir.smw.rollouts import RolloutPool
+    from mario_reservoir.smw.teacher import SMWPlanner
+
+    env = SMWEnv('DonutPlains1')
+    try:
+        env.reset()
+        with RolloutPool(2) as pool:
+            seq, par = SMWPlanner(), SMWPlanner(rollouts=pool.client(0))
+            for _ in range(6):
+                a, b = seq.scores(env), par.scores(env)
+                assert np.array_equal(a, b)
+                for _ in range(4):
+                    env.step(seq.choose(a))
     finally:
         env.close()

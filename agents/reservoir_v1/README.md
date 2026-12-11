@@ -86,7 +86,7 @@ python agents/reservoir_v1/play.py --run agents/reservoir_v1/weights/rescue_tall
 python agents/reservoir_v1/video.py --run agents/reservoir_v1/weights/rescue_tall --level YoshiIsland2 \
     --out outputs/student_YoshiIsland2.mp4
 python agents/reservoir_v1/video.py --teacher --level YoshiIsland2 --out outputs/teacher_YoshiIsland2.mp4
-./agents/reservoir_v1/reproduce.sh rescue_tall      # retrain, ~1.3 h on 7 workers
+./agents/reservoir_v1/reproduce.sh rescue_tall      # retrain (uses all CPU threads)
 python agents/reservoir_v1/baselines.py 4            # constant-action floors (13/6 level split)
 ```
 
@@ -103,5 +103,6 @@ renders from 2026-11-20 are attached to the
 `--size` (neurons), `--seed` (reservoir), `--mode input` (readout on the raw grid, no reservoir),
 `--plan-every`, `--q-clip`, `--critical-weight`.
 
-Resources: one emulator per process (stable-retro allows only one), under 1 GB RAM per worker.
+Resources: one emulator per process (stable-retro allows only one), about 2 GB RAM for a training
+run. See *Speed* in the main README for the fast core and the parallel look-ahead.
 The teacher manages about 2 game steps per second per core; the student alone runs much faster.

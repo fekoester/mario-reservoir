@@ -37,6 +37,7 @@ Python 3.10+ on Linux (stable-retro also has macOS wheels).
 git clone https://github.com/fekoester/mario-reservoir && cd mario-reservoir
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"          # numpy, scipy, gymnasium, stable-retro; opencv for videos
+./scripts/build_snes_core.sh     # optional, recommended: ~1.6x faster emulator (needs git, make, g++)
 ```
 
 ## The game ROM (not included)
@@ -74,7 +75,7 @@ python agents/reservoir_v1/video.py --run agents/reservoir_v1/weights/rescue_tal
     --level YoshiIsland2 --out outputs/student_YoshiIsland2.mp4
 ```
 
-Retrain from scratch (≈1.3 h on 7 CPU workers, under 1 GB RAM each):
+Retrain from scratch (about 2 GB RAM; uses every CPU thread, see *Speed* below):
 
 ```bash
 ./agents/reservoir_v1/reproduce.sh rescue_tall
@@ -84,12 +85,37 @@ python agents/reservoir_v1/play.py --run runs/rescue_tall --workers 4
 The emulator and the reservoir are deterministic, so `play.py` on the saved readouts gives exactly
 the numbers in `agents/reservoir_v1/weights/*/results.json`.
 
+## Speed
+
+Almost all of the training time is emulation: the teacher simulates about 1600 frames for every
+decision it labels. Three things make this fast, none of which changes a single result (the tests
+check it, and a training run gives bit-identical readouts with and without them):
+
+| | teacher, s per decision (one level) |
+|---|---:|
+| stock emulator core | 1.33 |
+| fast core (`scripts/build_snes_core.sh`): skips drawing frames nobody looks at | 0.76 |
+| + continuations with a common beginning are simulated once | 0.69 |
+| + the six candidate actions scored in parallel processes | 0.19 |
+
+- **Fast core.** `scripts/build_snes_core.sh` builds stable-retro's snes9x with a switch that
+  skips drawing the picture and mixing audio, and installs it in `~/.cache/mario-reservoir/snes_core`.
+  It is picked up automatically; videos still draw. `MARIO_RESERVOIR_SNES_CORE=` (empty) disables it.
+- **Rollout pool.** `train.py` plays all levels of a round at once and sends the teacher's
+  look-ahead to a shared pool of processes (`--rollout-procs`, default: one per CPU thread), so every
+  core works on whichever levels are still running.
+- **Reservoir.** One step is a sparse matrix-vector product (1 % recurrent connectivity, ~10 %
+  non-zero inputs), about 0.1 ms. The weights are built once and shared with all worker processes.
+
+On a 16-thread desktop a short check run (3 levels, 2 rounds, rescues) takes 43 s instead of 208 s.
+
 ## Layout
 
 ```text
 src/mario_reservoir/
   smw/env.py        Super Mario World as a gymnasium env: RAM -> tile grid + scalars (observation v1)
   smw/teacher.py    look-ahead teacher that plans with emulator save-states
+  smw/rollouts.py   process pool that runs the teacher's look-ahead in parallel
   reservoir.py      frozen echo state network (local input patches, multi-timescale leaks)
   readout.py        reservoir features, q targets, ridge accumulator
 agents/reservoir_v1/
@@ -100,6 +126,9 @@ agents/reservoir_v1/
   reproduce.sh      exact commands of the saved runs
   weights/          readouts, results and logs of the three runs
 tests/              reservoir checks (no ROM needed) and game tests (need the ROM)
+scripts/            build_snes_core.sh (optional fast emulator core)
+third_party/        the patch for that core
+paper/              the article, its figures and the scripts that make them
 ```
 
 ## Plans
