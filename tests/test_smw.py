@@ -66,7 +66,7 @@ def test_planner_prefers_moving_right_at_start():
 
 
 def test_drawing_switch_keeps_ram():
-    """Skipping the picture (patched core) must not change the game: same RAM with and without drawing."""
+    """Skipping the picture and the audio synthesis (patched core) must not change the game: same RAM."""
     from mario_reservoir.smw.env import SMWEnv
 
     env = SMWEnv('DonutPlains1')

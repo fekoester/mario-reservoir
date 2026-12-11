@@ -12,8 +12,9 @@ followed by four scalars (horizontal and vertical speed, on ground, powered up).
 One env step is FRAME_SKIP emulator frames with the same buttons held (30 decisions per second).
 
 Speed: if the patched snes9x core from scripts/build_snes_core.sh is installed, the emulator skips
-drawing the picture unless the env was created with render_mode='rgb_array' (videos). Emulation is
-then ~1.6x faster; RAM, save-states and therefore every result are identical.
+drawing the picture and synthesizing audio unless the env was created with render_mode='rgb_array'
+(videos). Together with that build's compiler settings emulation is ~2.7x faster; RAM, save-states
+and therefore every result are identical.
 
 This is observation version 1, the one the first reservoir agent was trained on. Keep it
 unchanged so the saved readouts keep working; a later agent with a richer view should get its own
@@ -294,8 +295,8 @@ class SMWEnv(gym.Env):
         return self._set_av is not None
 
     def set_render(self, on: bool) -> None:
-        """Draw the picture (and mix audio) or not. Game logic and RAM are identical either way; not drawing
-        is ~1.6x faster. A no-op with the stock core, which always draws."""
+        """Draw the picture and synthesize audio, or not. Game logic and RAM are identical either way; not
+        drawing is much faster. A no-op with the stock core, which always draws."""
         if self._set_av is not None and bool(on) != self.rendering:
             self._set_av(int(bool(on)), int(bool(on)))
         self.rendering = bool(on) or self._set_av is None
