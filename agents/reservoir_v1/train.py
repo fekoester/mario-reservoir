@@ -65,7 +65,7 @@ def play(args: tuple) -> dict:
     t0 = time.perf_counter()
     while True:
         if rescue and step % plan_every == 0:
-            snaps.append((step, env.get_sim_state(), fm.reservoir.x.copy(), obs.copy()))
+            snaps.append((step, env.get_sim_state(), None if fm.reservoir is None else fm.reservoir.x.copy(), obs.copy()))
         f = fm.step(obs)
         if step % plan_every == 0:
             # the student decides at the teacher's cadence and holds its choice, like the teacher
@@ -94,7 +94,8 @@ def play(args: tuple) -> dict:
             snap = min(snaps, key=lambda s_: abs(s_[0] - target))
             step = snap[0]
             env.set_sim_state(snap[1])
-            fm.reservoir.x = snap[2].copy()
+            if fm.reservoir is not None:
+                fm.reservoir.x = snap[2].copy()
             obs = snap[3].copy()
             forced_until = step + rewind + 20
             rescues += 1
@@ -140,6 +141,12 @@ def main() -> None:
     p.add_argument('--plan-every', type=int, default=4)
     p.add_argument('--q-clip', type=float, default=32.0, help='score gap in pixels that maps to target 0')
     p.add_argument('--critical-weight', type=float, default=4.0)
+    p.add_argument('--critical-over', default='all', choices=('all', 'tried'),
+                   help="actions over which the target spread is taken: 'all' (as in the saved runs, where it "
+                        "makes the weighting constant) or 'tried' (the intended weighting)")
+    p.add_argument('--spectral-radius', type=float, default=0.9, help='0: no recurrent connections')
+    p.add_argument('--leak', type=float, default=None,
+                   help='one leak rate for all neurons (default: log-uniform over 0.05..1)')
     p.add_argument('--alphas', default='1e-3,1e-2,1e-1,1')
     p.add_argument('--train-levels', default=','.join(TRAIN_LEVELS))
     p.add_argument('--test-levels', default=','.join(TEST_LEVELS))
@@ -155,6 +162,11 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     grid = dict(zip(('rows', 'cols', 'rows_above', 'cols_behind'), map(int, args.grid.split(',')))) if args.grid else None
     config = smw_reservoir_config(args.size, args.seed, grid)
+    config['reservoir']['spectral_radius'] = args.spectral_radius
+    if args.leak is not None:
+        config['reservoir'].update(leak_rate=args.leak, leak_rate_min=None, leak_rate_max=None)
+    spread = ([ACTION_NAMES.index(a) for a in SMWPlannerConfig().first_actions]
+              if args.critical_over == 'tried' else None)
     train = args.train_levels.split(',')
     test = [lv for lv in args.test_levels.split(',') if lv]
     dim = FeatureMap(config, smw_obs_dim(config), args.mode).dim
@@ -174,7 +186,8 @@ def main() -> None:
         collected = pool.map(play, jobs, chunksize=1)
         for ep in collected:
             if len(ep['labels']):
-                acc.add(ep.pop('feats'), ep.pop('labels'), ep.pop('targets'), critical_weight=args.critical_weight)
+                acc.add(ep.pop('feats'), ep.pop('labels'), ep.pop('targets'), critical_weight=args.critical_weight,
+                        spread_over=spread)
         # pick alpha by closed-loop progress on the training levels (the test levels stay unseen);
         # all alphas are played in one batch so no worker waits for the slowest level of another alpha
         ws = [acc.solve(alpha) for alpha in alphas]

@@ -67,7 +67,8 @@ class RidgeAccumulator:
         self.cross = np.zeros((self.dim, self.num_actions), dtype=np.float64)
         self.label_counts = np.zeros(self.num_actions, dtype=np.int64)
 
-    def add(self, feats: np.ndarray, labels: np.ndarray, targets: np.ndarray, critical_weight: float = 0.0) -> None:
+    def add(self, feats: np.ndarray, labels: np.ndarray, targets: np.ndarray, critical_weight: float = 0.0,
+            spread_over: list[int] | None = None) -> None:
         """
         Adds samples. With ``critical_weight`` k > 0 each sample is weighted by
         1 + k * (max target - min target): moments where some action is fatal (jump now) count
@@ -76,7 +77,11 @@ class RidgeAccumulator:
         f = feats.astype(np.float64)
         y = np.asarray(targets, dtype=np.float64)
         if critical_weight > 0.0:
-            w = 1.0 + critical_weight * (y.max(axis=1) - y.min(axis=1))
+            # Note: over all actions the spread is always 1 when some action is never tried by the teacher
+            # (target 0), so every sample gets the same weight and the weighting has no effect. Pass
+            # spread_over=<indices of the tried actions> for the intended weighting.
+            ys = y if spread_over is None else y[:, spread_over]
+            w = 1.0 + critical_weight * (ys.max(axis=1) - ys.min(axis=1))
             fw = f * w[:, None]
             self.gram += fw.T @ f
             self.cross += fw.T @ y

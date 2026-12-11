@@ -202,36 +202,42 @@ def fig_training() -> None:
     print('seeds per variant:', n_seeds)
 
 def fig_levels() -> None:
-    rec = json.loads((DATA / 'record.json').read_text())
+    """Progress per level: mean over the five reservoirs (best round of each), spread and single reservoirs."""
     hop = json.loads((DATA / 'baselines.json').read_text())['hop']
     teacher = json.loads((DATA / 'teacher.json').read_text()) if (DATA / 'teacher.json').exists() else {}
     levels = list(TRAIN) + list(TEST)
-    series = [(LABEL[r], COLOR[r], [rec[r][lv]['progress'] for lv in levels]) for r in RUNS]
-    series.append(('bunny-hop', HOP, [hop[lv]['progress'] for lv in levels]))
-    fig, ax = plt.subplots(figsize=(COL2, 2.1))
-    n = len(series)
+
+    def per_level(r: dict, lv: str) -> float:
+        it = r['iterations'][r['best_iteration']]
+        return (it['train'] if lv in TRAIN else it['test'])['per_level'][lv]
+
+    fig, ax = plt.subplots(figsize=(COL2, 2.15))
+    n = len(RUNS) + 1
     w = 0.8 / n
     x = np.arange(len(levels)) + 0.6 * (np.arange(len(levels)) >= len(TRAIN))
-    for i, (name, col, vals) in enumerate(series):
-        ax.bar(x - 0.4 + w * (i + 0.5), vals, w * 0.86, color=col, label=name, zorder=2)
+    for i, run in enumerate(RUNS):
+        vals = np.array([[per_level(r, lv) for lv in levels] for r in seed_runs(run)])
+        xs = x - 0.4 + w * (i + 0.5)
+        ax.bar(xs, vals.mean(0), w * 0.86, color=COLOR[run], label=f'{LABEL[run]} (mean of {len(vals)})', zorder=2)
+        ax.errorbar(xs, vals.mean(0), yerr=vals.std(0), fmt='none', ecolor=INK2, elinewidth=0.6, capsize=1.2, zorder=3)
+        for v in vals:
+            ax.scatter(xs, v, s=2.5, color=INK, alpha=0.45, lw=0, zorder=4)
+    ax.bar(x - 0.4 + w * (len(RUNS) + 0.5), [hop[lv]['progress'] for lv in levels], w * 0.86, color=HOP,
+           label='bunny-hop', zorder=2)
     if teacher:
-        tv = [teacher[lv]['progress'] for lv in levels]
-        ax.scatter(x, tv, marker='_', s=140, color=INK, lw=1.4, zorder=3, label='look-ahead teacher')
-    for lv, xi in zip(levels, x):
-        if rec['rescue_tall'][lv]['finished']:
-            ax.text(xi, 1.0, 'finished\nby all', ha='center', va='bottom', fontsize=6, color=INK2)
+        ax.scatter(x, [teacher[lv]['progress'] for lv in levels], marker='_', s=140, color=INK, lw=1.4, zorder=5,
+                   label='look-ahead teacher')
     ax.axvline(len(TRAIN) - 0.2, color=MUTED, lw=0.6)
-    ax.text(len(TRAIN) / 2 - 0.5, 1.13, 'training levels', ha='center', color=INK2)
-    ax.text(len(TRAIN) + 0.6 + len(TEST) / 2 - 0.5, 1.13, 'held-out levels (never labelled)', ha='center', color=INK2)
+    ax.text(len(TRAIN) / 2 - 0.5, 1.1, 'training levels', ha='center', color=INK2)
+    ax.text(len(TRAIN) + 0.6 + len(TEST) / 2 - 0.5, 1.1, 'held-out levels (never labelled)', ha='center', color=INK2)
     ax.set_xticks(x, [SHORT[lv] for lv in levels])
-    ax.set_ylim(0, 1.12)
+    ax.set_ylim(0, 1.1)
     ax.set_ylabel('progress (fraction of level)')
     ax.grid(axis='y', color=GRID, lw=0.5)
     ax.set_axisbelow(True)
-    ax.legend(loc='upper center', bbox_to_anchor=(0.5, -0.13), ncol=5, handlelength=1.2, columnspacing=1.2)
+    ax.legend(loc='upper center', bbox_to_anchor=(0.5, -0.13), ncol=5, handlelength=1.2, columnspacing=1.0)
     fig.savefig(FIG / 'fig_levels.pdf')
     plt.close(fig)
-
 
 def level_map(ep: dict) -> tuple[np.ndarray, np.ndarray, tuple[int, int]]:
     """Rebuilds the level from the agent's own input grids (world tile coordinates)."""
@@ -374,7 +380,7 @@ def fig_memory() -> None:
     ax.semilogy(ts, m['multi']['all'], color=COLOR['focus'], lw=1.5, label=r'$\lambda_i\in[0.05,1]$ (used)')
     ax.semilogy(ts, m['single']['all'], color=HOP, lw=1.5, ls='--', label=r'$\lambda=0.5$ (control)')
     ax.set_ylim(1e-4, 2)
-    ax.set_xlabel('time after dropped frame (s)')
+    ax.set_xlabel('time after drop (s)')
     ax.set_ylabel(r'$\langle|\Delta x_i|\rangle$ / initial')
     ax.legend(loc='upper right', handlelength=1.8, borderaxespad=0)
     ax.grid(axis='y', color=GRID, lw=0.5)
@@ -385,7 +391,7 @@ def fig_memory() -> None:
                         ('slow', COLOR['focus'], rf'slow ($\lambda<{lo:.2f}$)')):
         ax.semilogy(ts, m['multi'][g], color=col, lw=1.5, label=lab)
     ax.set_ylim(1e-4, 2)
-    ax.set_xlabel('time after dropped frame (s)')
+    ax.set_xlabel('time after drop (s)')
     ax.legend(loc='upper right', handlelength=1.6, borderaxespad=0)
     ax.grid(axis='y', color=GRID, lw=0.5)
     panel(ax, 'c')
