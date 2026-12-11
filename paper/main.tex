@@ -234,17 +234,17 @@ fixed offset from Mario for as long as he carries it.
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_training.pdf}
-\caption{Training over DAgger rounds and the comparison of feature maps. (a)--(c) Plain DAgger, DAgger with rescues, and DAgger with
-rescues and a taller $22\times24$ view; lines show the mean over five random reservoirs (seeds
-0--4), bands $\pm$ one standard deviation. (a) Mean progress of the agent playing alone on the
-seven training levels (solid) and the seven held-out levels (dashed); gray lines show the
-bunny-hop baseline, the dotted line the readout fitted only on the teacher's demonstrations
-(round 0, $16\times20$ view). (b) Number of teacher labels collected. (c) Fraction of decisions in
-which the agent's choice agrees with the teacher's. (d) Fair comparison of feature maps on the best
-setup (rescues, $22\times24$ view, eight rounds; Sec.~\ref{sec:ablation}): best round on the
-training levels (diamonds) and the same readouts started after waiting 7--31 steps (circles); small
-dots are single reservoirs, bars $\pm$ one standard deviation, gray lines bunny-hopping from the
-original (solid) and the shifted starts (dashed).}
+\caption{What training and the reservoir contribute. (a) Progress of the agent playing alone on
+the seven training levels against the number of teacher labels collected, for plain DAgger, DAgger
+with rescues and DAgger with rescues and a taller $22\times24$ view. Points are DAgger rounds 0--7
+(the first point of each line is round 0, the readout fitted on the teacher's demonstrations only);
+lines are means over five random reservoirs (seeds 0--4), bands $\pm$ one standard deviation;
+dashed lines the seven held-out levels. Gray: bunny-hopping on training (solid) and held-out
+(dashed) levels. (b) Fair comparison of feature maps on the best setup (rescues, $22\times24$ view,
+eight rounds; Sec.~\ref{sec:ablation}), grouped by whether the features carry a memory of past
+inputs: best round on the training levels (diamonds; small dots are single reservoirs) and the same
+readouts started after waiting 7--31 steps (circles); bars $\pm$ one standard deviation. Gray
+lines: bunny-hopping from the original (solid) and the shifted starts (dashed).}
 \label{fig:training}
 \end{figure*}
 
@@ -254,18 +254,18 @@ the goal on four of them and averages 0.79 progress. Its labels are dominated by
 rare but critical moments. The readout fitted to these 1526 labels already plays, but only
 reaches $0.18\pm0.03$ of the training levels (mean and standard deviation over five reservoirs),
 dying early at the first hazard that was handled differently by the teacher
-[Fig.~\ref{fig:training}(a), dotted line].
+[Fig.~\ref{fig:training}(a), first points].
 
 In the following rounds the agent drives, with the teacher's action executed at a decision with
 probability $\beta_k=0.5^k$. Because the agent dies early, plain DAgger adds only about 530 labels
-per round, almost all from the first tenth of each level [Fig.~\ref{fig:training}(b), blue], and
+per round, almost all from the first tenth of each level, and
 its training progress levels off at $0.28\pm0.02$ (mean over the last three rounds). With
 rescues, a death in a labelled episode rewinds both the emulator and the reservoir by two seconds
 and lets the teacher drive past the danger before handing control back. One round then covers
-most of each level and adds about 2030 labels, three times more data after eight rounds
-(orange). The agent improves only slightly, to $0.29\pm0.03$ over the last three rounds and
-$0.33\pm0.04$ in the best round. The agreement with the teacher stays between 0.37 and 0.51 in
-all variants [Fig.~\ref{fig:training}(c)], so the readout reproduces the teacher's preferences
+most of each level and adds about 2030 labels, three times more data after eight rounds. The
+agent improves only slightly [Fig.~\ref{fig:training}(a), orange vs blue], to $0.29\pm0.03$ over the last three rounds and
+$0.33\pm0.04$ in the best round. The agreement with the teacher's choice stays between 0.37 and 0.51 in
+all variants and rounds, so the readout reproduces the teacher's preferences
 only coarsely, partly because the teacher often rates several actions equally and breaks the tie
 arbitrarily.
 
@@ -404,7 +404,7 @@ remembering an enemy that has left the view, are beyond it.
 
 To separate what the reservoir contributes, we retrained the best setup with variants that change
 only the feature map or the sample weighting, each with the same five seeds and otherwise identical
-data protocols [Fig.~\ref{fig:training}(d)]: no reservoir, i.e.\ the readout acts on the observation
+data protocols [Fig.~\ref{fig:training}(b)]: no reservoir, i.e.\ the readout acts on the observation
 itself; no memory, i.e.\ no recurrent connections and leak rate 1, so the features are a random
 nonlinear projection of the current input; no recurrence, i.e.\ the leak rates of the proposed
 reservoir but no recurrent connections, so every neuron keeps a fading trace of its own input
