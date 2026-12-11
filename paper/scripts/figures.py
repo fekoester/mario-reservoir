@@ -152,8 +152,8 @@ def fig_training() -> None:
     hop = json.loads((DATA / 'baselines.json').read_text())['hop']
     hop_tr = np.mean([hop[lv]['progress'] for lv in TRAIN])
     hop_te = np.mean([hop[lv]['progress'] for lv in TEST])
-    fig, (ax, axb) = plt.subplots(1, 2, figsize=(COL2, 2.55), gridspec_kw={'width_ratios': [1.0, 1.0], 'wspace': 0.78})
-    end_label = {'focus': 'DAgger', 'rescue': '+ rescues', 'rescue_tall': '+ rescues, 22×24'}
+    fig, (ax, axb) = plt.subplots(1, 2, figsize=(COL2, 2.55), gridspec_kw={'width_ratios': [1.0, 1.08], 'wspace': 0.62})
+    end_label = {'focus': 'DAgger', 'rescue': '+ rescues', 'rescue_tall': '+ rescues,\n22×24 view'}
     ends = {}
     for run in RUNS:
         runs = seed_runs(run)
@@ -166,19 +166,15 @@ def fig_training() -> None:
         ax.plot(x, te.mean(0), '--', color=col, lw=1.0, alpha=0.9)
         ends[run] = (x[-1], tr.mean(0)[-1])
     # direct labels at the line ends (nudged apart where they would overlap)
-    # labels in the free margin right of the data (reference lines stop where the data stop)
-    xr = 16.6
-    margin = {'rescue_tall': 0.305, 'rescue': 0.262}
-    for run, yt in margin.items():
-        ax.text(xr, yt, end_label[run], color=COLOR[run], fontsize=6.8, va='center', ha='left')
-        ax.plot([ends[run][0] + 0.15, xr - 0.15], [ends[run][1], yt], color=COLOR[run], lw=0.5, alpha=0.6)
-    ax.text(2.4, 0.326, end_label['focus'], color=COLOR['focus'], fontsize=6.8, va='center', ha='center')
-    ax.hlines(hop_tr, 0, 16.2, color=HOP, lw=0.9)
-    ax.text(xr, hop_tr, 'bunny-hop', color=INK2, fontsize=6.6, va='center', ha='left')
-    ax.hlines(hop_te, 0, 16.2, color=HOP, lw=0.9, ls='--')
-    ax.text(xr, hop_te, 'bunny-hop,\nheld-out', color=INK2, fontsize=6.3, va='center', ha='left')
+    pos = {'focus': (2.4, 0.326, 'center'), 'rescue': (16.2, ends['rescue'][1] - 0.045, 'left'),
+           'rescue_tall': (16.2, ends['rescue_tall'][1] + 0.007, 'left')}
+    for run, (xt, yt, ha) in pos.items():
+        ax.text(xt, yt, end_label[run], color=COLOR[run], fontsize=6.8, va='center', ha=ha)
+    ax.axhline(hop_tr, color=HOP, lw=0.9)
+    ax.text(0.6, hop_tr + 0.008, 'bunny-hop', color=INK2, fontsize=6.6, va='bottom')
+    ax.axhline(hop_te, color=HOP, lw=0.9, ls='--')
     ax.text(15.8, 0.07, 'held-out levels (dashed)', color=INK2, fontsize=6.6, va='top', ha='right')
-    ax.set_xlim(0, 22.5)
+    ax.set_xlim(0, 20.5)
     ax.set_ylim(0, 0.5)
     ax.set_xticks([0, 5, 10, 15])
     ax.set_xlabel('teacher labels collected (thousands)')
@@ -436,15 +432,13 @@ def draw_ablation(ax) -> None:
                         fmt='o', ms=3.6, mfc='white', color=col, elinewidth=0.8, capsize=1.5)
     ax.axvline(hop0, color=HOP, lw=0.9)
     ax.axvline(hops, color=HOP, lw=0.9, ls='--')
-    top = y.max() + 0.55
+    top = y.max() + 0.45
     from matplotlib.transforms import blended_transform_factory  # noqa: PLC0415
 
     above = blended_transform_factory(ax.transData, ax.transAxes)
-    ax.text(hop0, 1.015, 'bunny-hop', color=INK2, fontsize=6.4, va='bottom', ha='left', transform=above)
-    ax.text(hops, 1.015, 'shifted', color=INK2, fontsize=6.4, va='bottom', ha='right', transform=above)
+    ax.text(hop0, 1.015, 'bunny-hop', color=INK2, fontsize=6.4, va='bottom', ha='center', transform=above)
+    ax.text(hops, 1.015, 'shifted', color=INK2, fontsize=6.4, va='bottom', ha='center', transform=above)
     ax.set_yticks(y, [r[1] for r in rows], fontsize=6.9)
-    for tick, (_, _, mem) in zip(ax.get_yticklabels(), rows):
-        tick.set_color(INK if mem else INK2)
     ax.set_ylim(y.min() - 0.6, top + 0.55)
     ax.set_xlim(0.2, 0.5)
     ax.set_xlabel('progress on training levels')
@@ -453,12 +447,6 @@ def draw_ablation(ax) -> None:
     ax.legend(loc='lower right', handletextpad=0.3, borderaxespad=0.1, fontsize=6.5, labelspacing=0.3)
     ax.grid(axis='x', color=GRID, lw=0.5)
     ax.set_axisbelow(True)
-    gm = y[[i for i, r in enumerate(rows) if r[2]]]
-    gn = y[[i for i, r in enumerate(rows) if not r[2]]]
-    label_col = blended_transform_factory(ax.transAxes, ax.transData)
-    for g, txt, col in ((gm, 'with memory', COLOR['rescue_tall']), (gn, 'without memory', INK2)):
-        ax.text(-0.03, g.max() + 0.48, txt, fontsize=6.6, color=col, style='italic', va='center', ha='right',
-                transform=label_col)
 
 
 FIGURES = {'input': fig_input, 'video': fig_video, 'training': fig_training, 'levels': fig_levels,
