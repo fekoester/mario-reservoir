@@ -1,5 +1,23 @@
 # mario-reservoir
 
+**A frozen random recurrent network (echo state network) with a ridge-regression readout finishes a Super Mario World level: no reward, no backpropagation.**
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![Paper](https://img.shields.io/badge/paper-PDF-b31b1b.svg)](paper/main.pdf)
+[![Emulator: stable-retro](https://img.shields.io/badge/emulator-stable--retro-6f42c1.svg)](https://github.com/Farama-Foundation/stable-retro)
+[![Release v0.1.0](https://img.shields.io/badge/release-v0.1.0-green.svg)](https://github.com/fekoester/mario-reservoir/releases/tag/v0.1.0)
+
+<p align="center">
+  <a href="https://github.com/fekoester/mario-reservoir/releases/download/v0.1.0/reservoir_v1_YoshiIsland2.mp4">
+    <img src="paper/figures/frame_yi2_finish_full.png" width="760" alt="The reservoir agent finishing Yoshi's Island 2, with its tile-grid input, 3000 reservoir neurons, key-neuron traces and readout scores">
+  </a>
+  <br>
+  <em>Last frame of the agent's run through Yoshi's Island 2: the game, the tile grid the reservoir reads from RAM,
+  all 3000 neurons, the 48 neurons with the largest readout weights, and the readout's score for each button
+  combination. Click for the full video.</em>
+</p>
+
 Agents that play **Super Mario World** (SNES, in the stable-retro emulator) using reservoir
 computing: a fixed random recurrent network turns what Mario sees into a rich state, and only a
 small readout on top is trained.
@@ -47,6 +65,24 @@ make every figure are in [`paper/`](paper/README.md)).
 - Nothing transfers to unseen levels (~0.10), and from slightly shifted starts every policy,
   bunny-hopping included, loses progress.
 
+<p align="center">
+  <img src="docs/media/fig_levels.png" width="800" alt="Progress per level for the three students, the teacher and the bunny-hop baseline">
+  <br>
+  <em>Progress per level for the three students: mean over five random reservoirs (best round of each),
+  error bars ± one standard deviation, dots the single reservoirs. Gray: the bunny-hop baseline; black ticks:
+  the look-ahead teacher playing alone. Left: the seven training levels; right: seven held-out levels.
+  From the paper.</em>
+</p>
+
+<p align="center">
+  <img src="docs/media/fig_training.png" width="800" alt="Progress against teacher labels for three DAgger variants, and a comparison of feature maps">
+  <br>
+  <em>(a) Progress on the training levels against the number of teacher labels, for plain DAgger, DAgger with
+  rescues, and rescues with a taller 22×24 view (means over five reservoirs, dashed: held-out levels).
+  (b) Fair comparison of feature maps, grouped by whether the features carry a memory of past inputs.
+  From the paper.</em>
+</p>
+
 Each agent lives in its own folder under `agents/` with its scripts, saved weights and write-up.
 Shared code (game interface, teacher, reservoir, readout) is in `src/mario_reservoir/`.
 
@@ -64,7 +100,7 @@ pip install -e ".[dev]"          # numpy, scipy, gymnasium, stable-retro; opencv
 ## The game ROM (not included)
 
 No ROM or save-state is in this repository, and none is downloaded. (The only game footage is
-the preview GIF above and the videos attached to the release.) You need a dump of a Super Mario
+the preview video and frame above, the paper's figures and the videos attached to the release.) You need a dump of a Super Mario
 World cartridge you own:
 
 - the US release, headerless, SHA-1 `6b47bb75d16514b6a476aa0c73a683a2a4c18765`;
@@ -181,6 +217,13 @@ MIT (see [`LICENSE`](LICENSE)), except [`third_party/snes9x_render_switch.patch`
 which modifies snes9x and falls under the snes9x license (non-commercial). Super Mario World is a
 trademark of Nintendo; this project is not affiliated with Nintendo, and no ROM or game data is
 included.
+
+## Related projects
+
+- [EchoMario](https://github.com/fekoester/EchoMario): where this started: frozen-reservoir PPO and imitation on an original procedural platformer.
+- [AERes](https://github.com/fekoester/AERes): attention-enhanced reservoir computing library ([arXiv:2312.16503](https://arxiv.org/abs/2312.16503)).
+- [MC_calc](https://github.com/fekoester/MC_calc): nonlinear memory capacity of a reservoir from its recorded states.
+- [Shakespeare_Res](https://github.com/fekoester/Shakespeare_Res): reservoirs vs attention-enhanced reservoirs vs Transformers as character-level language models.
 
 ## Origin
 
