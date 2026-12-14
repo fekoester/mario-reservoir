@@ -4,7 +4,7 @@ Agents that play **Super Mario World** (SNES, in the stable-retro emulator) usin
 computing: a fixed random recurrent network turns what Mario sees into a rich state, and only a
 small readout on top is trained.
 
-*Why this is interesting.* Reservoir computing keeps the recurrent network frozen and fits only a
+Reservoir computing keeps the recurrent network frozen and fits only a
 linear readout, in closed form. It is fast to train, works with physical systems as the reservoir,
 and has mostly been studied on time-series prediction. Here it has to control an agent in a real,
 fast game where one wrong jump ends the episode, learning only from the labels of a planning
