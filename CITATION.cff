@@ -5,6 +5,7 @@ type: software
 authors:
   - family-names: "Köster"
     given-names: "Felix"
+    orcid: "https://orcid.org/0000-0002-3577-3690"
 repository-code: "https://github.com/fekoester/mario-reservoir"
 license: MIT
 date-released: 2026-12-11
