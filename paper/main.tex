@@ -79,11 +79,12 @@ Koester2026ASRC}.
 Control is a harder test. An agent acting in a game must turn a high-dimensional, partially
 observed, fast-changing scene into decisions, where a single wrong decision ends the episode and
 the data an agent sees depend on its own earlier actions. Deep reinforcement learning (RL) solves
-such tasks with millions of gradient steps through large networks~\cite{mnih2015human,
-bellemare2013ale}. Reservoirs have been combined with RL before~\cite{szita2006rl,
-chang2020convolutional}, and random recurrent or convolutional feature extractors with simple
-trained controllers can reach good scores in simple environments~\cite{chang2020convolutional,
-ha2018worldmodels}. Training only a linear readout with RL rewards is, however, slow and noisy:
+such tasks, e.g., the Atari games of the Arcade Learning Environment~\cite{bellemare2013ale}, with
+millions of gradient steps through large networks~\cite{mnih2015human}. Reservoirs have been
+combined with RL before~\cite{szita2006rl,chang2020convolutional}, and compact features, from a
+random convolutional reservoir~\cite{chang2020convolutional} or from a learned world
+model~\cite{ha2018worldmodels}, with a small trained controller can reach good scores in simple
+environments. Training only a linear readout with RL rewards is, however, slow and noisy:
 the reward does not tell the readout which of its 24{,}000 weights to change.
 
 In this work we instead keep the classical RC recipe, a linear readout fitted by ridge
@@ -91,8 +92,8 @@ regression~\cite{hoerl1970ridge}, and obtain the targets from a teacher. The tea
 look-ahead planner that uses the emulator's ability to save and restore its full state, a
 resource that is available during training but not at play time, similar to planning-based
 teachers for Atari games~\cite{guo2014atari} and to exploration by state restoration~\cite{ecoffet2021first}.
-Plain imitation of such a teacher suffers from compounding errors: the student drifts into
-states the teacher never visited~\cite{pomerleau1989alvinn,ross2010efficient}. Dataset aggregation
+Plain imitation of such a teacher (behavioural cloning~\cite{pomerleau1989alvinn}) suffers from
+compounding errors: the student drifts into states the teacher never visited~\cite{ross2010efficient}. Dataset aggregation
 (DAgger)~\cite{ross2011dagger} addresses this by letting the student drive while the teacher
 labels the visited states. We add \emph{rescues}: when the student dies, the emulator and the
 reservoir are rewound and the teacher takes over for a moment, so that each round also produces

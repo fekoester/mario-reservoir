@@ -100,23 +100,23 @@
   Communications}\ }\textbf {\bibinfo {volume} {2}},\ \bibinfo {pages} {468}
   (\bibinfo {year} {2011})}\BibitemShut {NoStop}%
 \bibitem [{\citenamefont {Tanaka}\ \emph {et~al.}(2019)\citenamefont {Tanaka},
-  \citenamefont {Yamane}, \citenamefont {He}, \citenamefont {Nakane},
+  \citenamefont {Yamane}, \citenamefont {H{\'e}roux}, \citenamefont {Nakane},
   \citenamefont {Kanazawa}, \citenamefont {Takeda}, \citenamefont {Numata},
-  \citenamefont {Nakano},\ and\ \citenamefont {Fujii}}]{tanaka2019recent}%
+  \citenamefont {Nakano},\ and\ \citenamefont {Hirose}}]{tanaka2019recent}%
   \BibitemOpen
   \bibfield  {author} {\bibinfo {author} {\bibfnamefont {G.}~\bibnamefont
   {Tanaka}}, \bibinfo {author} {\bibfnamefont {T.}~\bibnamefont {Yamane}},
-  \bibinfo {author} {\bibfnamefont {J.~A.}\ \bibnamefont {He}}, \bibinfo
-  {author} {\bibfnamefont {R.}~\bibnamefont {Nakane}}, \bibinfo {author}
-  {\bibfnamefont {S.}~\bibnamefont {Kanazawa}}, \bibinfo {author}
-  {\bibfnamefont {H.}~\bibnamefont {Takeda}}, \bibinfo {author} {\bibfnamefont
+  \bibinfo {author} {\bibfnamefont {J.~B.}\ \bibnamefont {H{\'e}roux}},
+  \bibinfo {author} {\bibfnamefont {R.}~\bibnamefont {Nakane}}, \bibinfo
+  {author} {\bibfnamefont {N.}~\bibnamefont {Kanazawa}}, \bibinfo {author}
+  {\bibfnamefont {S.}~\bibnamefont {Takeda}}, \bibinfo {author} {\bibfnamefont
   {H.}~\bibnamefont {Numata}}, \bibinfo {author} {\bibfnamefont
   {D.}~\bibnamefont {Nakano}},\ and\ \bibinfo {author} {\bibfnamefont
-  {A.}~\bibnamefont {Fujii}},\ }\bibfield  {title} {\bibinfo {title} {Recent
-  advances in physical reservoir computing},\ }\href@noop {} {\bibfield
-  {journal} {\bibinfo  {journal} {Neural Networks}\ }\textbf {\bibinfo {volume}
-  {115}},\ \bibinfo {pages} {100} (\bibinfo {year} {2019})}\BibitemShut
-  {NoStop}%
+  {A.}~\bibnamefont {Hirose}},\ }\bibfield  {title} {\bibinfo {title} {Recent
+  advances in physical reservoir computing: A review},\ }\href
+  {https://doi.org/10.1016/j.neunet.2019.03.005} {\bibfield  {journal}
+  {\bibinfo  {journal} {Neural Networks}\ }\textbf {\bibinfo {volume} {115}},\
+  \bibinfo {pages} {100} (\bibinfo {year} {2019})}\BibitemShut {NoStop}%
 \bibitem [{\citenamefont {Torrejon}\ \emph {et~al.}(2017)\citenamefont
   {Torrejon}, \citenamefont {Riou}, \citenamefont {Araujo}, \citenamefont
   {Tsunegi}, \citenamefont {Khalsa}, \citenamefont {Querlioz}, \citenamefont
@@ -212,7 +212,7 @@
   systems},\ }\href {https://doi.org/10.1038/srep00514} {\bibfield  {journal}
   {\bibinfo  {journal} {Scientific Reports}\ }\textbf {\bibinfo {volume} {2}},\
   \bibinfo {pages} {514} (\bibinfo {year} {2012})}\BibitemShut {NoStop}%
-\bibitem [{\citenamefont {K{\"o}ster}\ \emph {et~al.}(2021)\citenamefont
+\bibitem [{\citenamefont {K{\"o}ster}\ \emph {et~al.}(2024)\citenamefont
   {K{\"o}ster}, \citenamefont {Yanchuk},\ and\ \citenamefont
   {L{\"u}dge}}]{Koester2021MMF}%
   \BibitemOpen
@@ -221,28 +221,43 @@
   {Yanchuk}},\ and\ \bibinfo {author} {\bibfnamefont {K.}~\bibnamefont
   {L{\"u}dge}},\ }\bibfield  {title} {\bibinfo {title} {Master memory function
   for delay-based reservoir computers with single-variable dynamics},\ }\href
-  {https://arxiv.org/abs/2108.12643} {\bibfield  {journal} {\bibinfo  {journal}
-  {arXiv preprint arXiv:2108.12643}\ } (\bibinfo {year} {2021})}\BibitemShut
-  {NoStop}%
+  {https://doi.org/10.1109/TNNLS.2022.3220532} {\bibfield  {journal} {\bibinfo
+  {journal} {IEEE Transactions on Neural Networks and Learning Systems}\
+  }\textbf {\bibinfo {volume} {35}},\ \bibinfo {pages} {7712} (\bibinfo {year}
+  {2024})}\BibitemShut {NoStop}%
 \bibitem [{\citenamefont {K{\"o}ster}\ and\ \citenamefont
-  {Uchida}(2025)}]{Koester2025LM}%
+  {Uchida}(2026{\natexlab{a}})}]{Koester2025LM}%
   \BibitemOpen
   \bibfield  {author} {\bibinfo {author} {\bibfnamefont {F.}~\bibnamefont
   {K{\"o}ster}}\ and\ \bibinfo {author} {\bibfnamefont {A.}~\bibnamefont
   {Uchida}},\ }\bibfield  {title} {\bibinfo {title} {Reservoir computing as a
-  language model},\ }\href {https://arxiv.org/abs/2507.15779} {\bibfield
-  {journal} {\bibinfo  {journal} {arXiv preprint arXiv:2507.15779}\ } (\bibinfo
-  {year} {2025})}\BibitemShut {NoStop}%
+  language model},\ }\href {https://doi.org/10.1103/sd11-x3ny} {\bibfield
+  {journal} {\bibinfo  {journal} {Phys. Rev. Appl.}\ }\textbf {\bibinfo
+  {volume} {26}},\ \bibinfo {pages} {024051} (\bibinfo {year}
+  {2026}{\natexlab{a}})}\BibitemShut {NoStop}%
 \bibitem [{\citenamefont {K{\"o}ster}\ and\ \citenamefont
-  {Uchida}(2026)}]{Koester2026ASRC}%
+  {Uchida}(2026{\natexlab{b}})}]{Koester2026ASRC}%
   \BibitemOpen
   \bibfield  {author} {\bibinfo {author} {\bibfnamefont {F.}~\bibnamefont
   {K{\"o}ster}}\ and\ \bibinfo {author} {\bibfnamefont {A.}~\bibnamefont
-  {Uchida}},\ }\bibfield  {title} {\bibinfo {title} {Adaptive sensing reservoir
-  computing for continuous dynamical systems},\ }\href
+  {Uchida}},\ }\bibfield  {title} {\bibinfo {title} {Adaptive sensing of
+  continuous physical systems for machine learning},\ }\href
   {https://arxiv.org/abs/2603.03650} {\bibfield  {journal} {\bibinfo  {journal}
-  {arXiv preprint arXiv:2603.03650}\ } (\bibinfo {year} {2026})}\BibitemShut
-  {NoStop}%
+  {arXiv preprint arXiv:2603.03650}\ } (\bibinfo {year}
+  {2026}{\natexlab{b}})}\BibitemShut {NoStop}%
+\bibitem [{\citenamefont {Bellemare}\ \emph {et~al.}(2013)\citenamefont
+  {Bellemare}, \citenamefont {Naddaf}, \citenamefont {Veness},\ and\
+  \citenamefont {Bowling}}]{bellemare2013ale}%
+  \BibitemOpen
+  \bibfield  {author} {\bibinfo {author} {\bibfnamefont {M.~G.}\ \bibnamefont
+  {Bellemare}}, \bibinfo {author} {\bibfnamefont {Y.}~\bibnamefont {Naddaf}},
+  \bibinfo {author} {\bibfnamefont {J.}~\bibnamefont {Veness}},\ and\ \bibinfo
+  {author} {\bibfnamefont {M.}~\bibnamefont {Bowling}},\ }\bibfield  {title}
+  {\bibinfo {title} {The {A}rcade {L}earning {E}nvironment: An evaluation
+  platform for general agents},\ }\href {https://doi.org/10.1613/jair.3912}
+  {\bibfield  {journal} {\bibinfo  {journal} {Journal of Artificial
+  Intelligence Research}\ }\textbf {\bibinfo {volume} {47}},\ \bibinfo {pages}
+  {253} (\bibinfo {year} {2013})}\BibitemShut {NoStop}%
 \bibitem [{\citenamefont {Mnih}\ \emph {et~al.}(2015)\citenamefont {Mnih},
   \citenamefont {Kavukcuoglu}, \citenamefont {Silver}, \citenamefont {Rusu},
   \citenamefont {Veness}, \citenamefont {Bellemare}, \citenamefont {Graves},
@@ -274,19 +289,6 @@
   {https://doi.org/10.1038/nature14236} {\bibfield  {journal} {\bibinfo
   {journal} {Nature}\ }\textbf {\bibinfo {volume} {518}},\ \bibinfo {pages}
   {529} (\bibinfo {year} {2015})}\BibitemShut {NoStop}%
-\bibitem [{\citenamefont {Bellemare}\ \emph {et~al.}(2013)\citenamefont
-  {Bellemare}, \citenamefont {Naddaf}, \citenamefont {Veness},\ and\
-  \citenamefont {Bowling}}]{bellemare2013ale}%
-  \BibitemOpen
-  \bibfield  {author} {\bibinfo {author} {\bibfnamefont {M.~G.}\ \bibnamefont
-  {Bellemare}}, \bibinfo {author} {\bibfnamefont {Y.}~\bibnamefont {Naddaf}},
-  \bibinfo {author} {\bibfnamefont {J.}~\bibnamefont {Veness}},\ and\ \bibinfo
-  {author} {\bibfnamefont {M.}~\bibnamefont {Bowling}},\ }\bibfield  {title}
-  {\bibinfo {title} {The {A}rcade {L}earning {E}nvironment: An evaluation
-  platform for general agents},\ }\href {https://doi.org/10.1613/jair.3912}
-  {\bibfield  {journal} {\bibinfo  {journal} {Journal of Artificial
-  Intelligence Research}\ }\textbf {\bibinfo {volume} {47}},\ \bibinfo {pages}
-  {253} (\bibinfo {year} {2013})}\BibitemShut {NoStop}%
 \bibitem [{\citenamefont {Szita}\ \emph {et~al.}(2006)\citenamefont {Szita},
   \citenamefont {Gyenes},\ and\ \citenamefont {L{\H{o}}rincz}}]{szita2006rl}%
   \BibitemOpen
@@ -317,8 +319,7 @@
   {Schmidhuber}},\ }\bibfield  {title} {\bibinfo {title} {Recurrent world
   models facilitate policy evolution},\ }in\ \href@noop {} {\emph {\bibinfo
   {booktitle} {Advances in Neural Information Processing Systems}}},\
-  Vol.~\bibinfo {volume} {31}\ (\bibinfo {year} {2018})\ pp.\ \bibinfo {pages}
-  {2450--2462}\BibitemShut {NoStop}%
+  Vol.~\bibinfo {volume} {31}\ (\bibinfo {year} {2018})\BibitemShut {NoStop}%
 \bibitem [{\citenamefont {Hoerl}\ and\ \citenamefont
   {Kennard}(1970)}]{hoerl1970ridge}%
   \BibitemOpen
@@ -388,13 +389,13 @@
   {series} {Proceedings of Machine Learning Research}, Vol.~\bibinfo {volume}
   {15}\ (\bibinfo {year} {2011})\ pp.\ \bibinfo {pages} {627--635}\BibitemShut
   {NoStop}%
-\bibitem [{\citenamefont {{Farama Foundation}}(2023)}]{stableretro}%
+\bibitem [{\citenamefont {{Farama Foundation}}(2026)}]{stableretro}%
   \BibitemOpen
   \bibfield  {author} {\bibinfo {author} {\bibnamefont {{Farama Foundation}}},\
   }\href@noop {} {\bibinfo {title} {stable-retro: Retro games for reinforcement
   learning}},\ \bibinfo {howpublished}
   {\url{https://github.com/Farama-Foundation/stable-retro}} (\bibinfo {year}
-  {2023}),\ \bibinfo {note} {version 1.0.1}\BibitemShut {NoStop}%
+  {2026}),\ \bibinfo {note} {version 1.0.1}\BibitemShut {NoStop}%
 \bibitem [{\citenamefont {Nichol}\ \emph {et~al.}(2018)\citenamefont {Nichol},
   \citenamefont {Pfau}, \citenamefont {Hesse}, \citenamefont {Klimov},\ and\
   \citenamefont {Schulman}}]{nichol2018gotta}%
