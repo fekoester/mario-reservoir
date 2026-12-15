@@ -16,3 +16,18 @@ keywords:
   - DAgger
   - Super Mario World
   - stable-retro
+identifiers:
+  - type: url
+    value: "https://arxiv.org/abs/2612.21265"
+    description: "The paper on arXiv"
+preferred-citation:
+  type: article
+  title: "Reservoir computing plays Super Mario World: a frozen echo state network trained by imitating a save-state planner"
+  authors:
+    - family-names: "Köster"
+      given-names: "Felix"
+      orcid: "https://orcid.org/0000-0002-3577-3690"
+  year: 2026
+  journal: "arXiv preprint"
+  url: "https://arxiv.org/abs/2612.21265"
+  repository-code: "https://github.com/fekoester/mario-reservoir"

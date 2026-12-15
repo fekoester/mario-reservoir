@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
-[![Paper](https://img.shields.io/badge/paper-PDF-b31b1b.svg)](paper/main.pdf)
+[![arXiv](https://img.shields.io/badge/arXiv-2612.21265-b31b1b.svg)](https://arxiv.org/abs/2612.21265)
 [![Emulator: stable-retro](https://img.shields.io/badge/emulator-stable--retro-6f42c1.svg)](https://github.com/Farama-Foundation/stable-retro)
 [![Release v0.1.0](https://img.shields.io/badge/release-v0.1.0-green.svg)](https://github.com/fekoester/mario-reservoir/releases/tag/v0.1.0)
 
@@ -45,8 +45,8 @@ This is the first student (the `focus` run, 3 DAgger rounds). The
 |---|---|---|
 | [`reservoir_v1`](agents/reservoir_v1/README.md) | frozen ESN on a RAM tile grid + ridge readout, DAgger from a save-state planner | finishes Yoshi's Island 2 (every reservoir with rescues); 0.38 ± 0.06 mean progress on 7 trained levels over 5 reservoirs, best 0.48 (bunny-hop 0.35); ~0.10 on unseen levels |
 
-**Paper:** [paper/main.pdf](paper/main.pdf), *Reservoir computing plays Super Mario World: a frozen
-echo state network trained by imitating a save-state planner* (LaTeX source and the scripts that
+**Paper:** [arXiv:2612.21265](https://arxiv.org/abs/2612.21265), *Reservoir computing plays Super Mario World: a frozen
+echo state network trained by imitating a save-state planner* (PDF also at [paper/main.pdf](paper/main.pdf); LaTeX source and the scripts that
 make every figure are in [`paper/`](paper/README.md)).
 
 ## Main findings
@@ -198,16 +198,19 @@ object input, more levels, better teacher labels).
 
 ## Citing
 
-If you use this code or the results, please cite the paper (arXiv link to follow) or the
-repository; GitHub shows a "Cite this repository" button from [`CITATION.cff`](CITATION.cff).
+If you use this code or the results, please cite the paper
+([arXiv:2612.21265](https://arxiv.org/abs/2612.21265)); for the code alone, the repository. GitHub shows a "Cite this repository" button from [`CITATION.cff`](CITATION.cff).
 
 ```bibtex
 @misc{koester2026mario,
-  author       = {K{\"o}ster, Felix},
-  title        = {Reservoir computing plays {S}uper {M}ario {W}orld: a frozen echo state network
-                  trained by imitating a save-state planner},
-  year         = {2026},
-  howpublished = {\url{https://github.com/fekoester/mario-reservoir}}
+  author        = {K{\"o}ster, Felix},
+  title         = {Reservoir computing plays {S}uper {M}ario {W}orld: a frozen echo state network
+                   trained by imitating a save-state planner},
+  year          = {2026},
+  eprint        = {2612.21265},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.NE},
+  url           = {https://arxiv.org/abs/2612.21265}
 }
 ```
 
